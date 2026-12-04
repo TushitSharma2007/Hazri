@@ -1,0 +1,11 @@
+// Cloudflare Workers static assets: hosts the Hazri PWA (same setup as Counter).
+// Deploy: `pnpm deploy:app` (builds apps/hazri, then `wrangler deploy` with this file).
+{
+  "name": "hazri",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./apps/hazri/dist",
+    // Unknown paths (/today, /admin/live…) serve index.html; the router takes over.
+    "not_found_handling": "single-page-application",
+  },
+}

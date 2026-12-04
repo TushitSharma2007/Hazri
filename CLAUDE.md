@@ -1,0 +1,60 @@
+# CLAUDE.md — Hazri (staff attendance + payroll SaaS)
+
+`HAZRI_SPEC.md` is the source of truth for business rules. Where it is silent on an engineering
+choice, copy what Counter (`../counter`, read-only) does. Where it is silent on a business rule,
+do not invent one: use the spec §13 default, make it a setting, and log it below.
+
+## Rules
+
+- **Secrets** never in code, client or commits; `.env.local` gitignored; edge function secrets for server keys.
+- **Schema changes** only through `supabase/migrations`, with RLS policies, indexes and pgTAP tests.
+- **Multi-tenant:** every tenant table has `org_id`; RLS isolates orgs; employees read only their own rows.
+- **Money in integer paise.** Times stored as `timestamptz`; all business days computed in **Asia/Kolkata**. Distances in metres (integers).
+- **Design:** calm, clear, tokens from `packages/ui`; `tabular-nums` (`.num`) for numbers and times; red only for deductions and alerts, amber for warnings. Mobile-first (360 px), large buttons, simple English. No emoji in product copy.
+- **Cross-platform scripts** (development is on Windows).
+- **Free tiers only.** No SMS, no paid APIs. Anything paid goes behind an adapter for later.
+- **The server decides.** Check-in validity, late status, auto check-out and pay inputs are computed and stored by the database/edge functions, never trusted from the phone. Never trust phone time.
+- Feature code never imports `@supabase/*`; it goes through `packages/db`.
+- `packages/hazri-core` is pure TypeScript (Vitest-tested, Deno-safe): IST dates, geofence, lates, pay.
+- `pnpm lint && pnpm typecheck && pnpm test` before every commit; `pnpm db:test` for SQL changes.
+
+## Layout
+
+```
+apps/hazri            one PWA: owner/admin view and employee view, decided by role
+packages/hazri-core   pure logic: dates (IST), geofence, late rule, payroll maths
+packages/db           the only place that talks to Supabase
+packages/ui           design system copied from Counter
+packages/config       brand, modules, tsconfig, eslint
+supabase/migrations   schema + RLS + RPCs + pg_cron jobs
+supabase/functions    join (redeem code), auth-pin (device + PIN sign-in), check-in
+supabase/tests        pgTAP: org isolation, employee isolation
+scripts/              setup-client.sql template for new clients
+```
+
+## Local ports
+
+Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). App dev server 5490.
+
+## Decisions log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-05 | No passkeys and no APK in v1: employees install the PWA from Chrome, bind the phone with a random device id + secret in local storage, and confirm check-in with a 4-digit PIN | Owner scope for launch day; passkey and TWA come later |
+| 2026-12-05 | Q1: every late from the 3rd onward is fined (`late_fine_every = true`), ₹100 each | Spec §13 default, kept as a setting |
+| 2026-12-05 | Q2: absent = 100% of daily salary | Spec §13 default |
+| 2026-12-05 | Q3: no paid-leave quota; admin marks a specific day as Paid leave | Spec §13 default |
+| 2026-12-05 | Q4: Sunday is the weekly off, paid | Spec §13 default, setting `weekly_off` (0 = Sunday) |
+| 2026-12-05 | Q5: advances are recovered in full the same month; instalments not built today | Spec §13 default |
+| 2026-12-05 | Q6: salary due 1st–7th of next month (display only, no reminders yet) | Spec §13 default |
+| 2026-12-05 | Opening advance balance at onboarding is recorded as an advance dated the join date and recovered that month | "Opening advance balance" on Quick add; same rule as any advance |
+| 2026-12-05 | Shop timings, location and late rule live in one effective-dated `shop_rules` row per change (`effective_from` date); a day uses the latest row on or before it. Changes apply today by default | Old days keep their own rules; the owner is usually setting up on the day |
+| 2026-12-05 | Pay is computed in `hazri-core` from rows the server stored (day_status, lates, advances); late fine order is by check-in date within the month | The server decides inputs; maths is shared and tested |
+| 2026-12-05 | A late day stays `late`; half day is a separate admin flag on the day (`half_day`), so both effects apply | Spec §6.5: "A Late day can also be marked Half day; both effects apply" |
+| 2026-12-05 | Employee sessions: the `auth-pin` function checks device id + device secret + PIN, then mints a normal Supabase session (Counter's magic-link exchange). Employee logins use an unmailable `@staff.invalid` address | Counter pattern; no SMS |
+| 2026-12-05 | New clients are created by `private.setup_client(...)` (SQL, service role) from `scripts/setup-client.sql`; no HQ app yet. Owner/admin passwords are set from the Supabase dashboard (Auth → Users → Send/Set password) or the `/welcome` link | No HQ today |
+| 2026-12-05 | Hosting on Cloudflare Workers static assets (`wrangler.jsonc`), same as Counter | Copy Counter |
+| 2026-12-05 | Days before an employee's joining date are not counted for pay (pro-rated base, spec E6) and are never marked Absent | Spec §7.1 |
+| 2026-12-05 | Check-in also allowed on the weekly off / a holiday if someone comes in; it is stored as present, with no late mark | Spec is silent; recording presence is harmless and never reduces pay |
+
+**Still open:** passkeys, APK (TWA), Web Push, selfie/Wi-Fi modules, month lock, payslip PDF, HQ app, subscription lock, instalment advances.
