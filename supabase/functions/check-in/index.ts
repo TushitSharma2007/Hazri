@@ -5,7 +5,7 @@ import {
   CheckInRequest,
   type CheckInResponse,
 } from '../../../packages/db/src/contracts.ts';
-import { distanceMetres, judgeLocation } from '../../../packages/hazri-core/src/index.ts';
+import { distanceMetres, judgeLocation } from '../../../packages/hazri-core/src/geo.ts';
 import { adminClient, cors, reply, verifyDevicePin } from '../_shared/http.ts';
 
 Deno.serve(async (req) => {

@@ -126,7 +126,9 @@ const offline: Failure = {
 };
 
 async function invoke(db: Db, name: string, body: Record<string, unknown>): Promise<unknown> {
-  const { data, error } = await db.functions.invoke<unknown>(name, { body });
+  const invoked = await db.functions.invoke<unknown>(name, { body });
+  const error: unknown = invoked.error;
+  const data: unknown = invoked.data;
   if (error) {
     if (error instanceof FunctionsFetchError) return offline;
     return { ok: false, reason: 'server', message: 'Server problem. Try again in a minute.' };
@@ -137,7 +139,7 @@ async function invoke(db: Db, name: string, body: Record<string, unknown>): Prom
 function deviceLabel(): string {
   const ua = navigator.userAgent;
   const model = /Android [^;)]*;\s*([^;)]+)/.exec(ua)?.[1];
-  return (model ?? (/iPhone/.test(ua) ? 'iPhone' : 'Phone')).slice(0, 120);
+  return (model ?? (ua.includes('iPhone') ? 'iPhone' : 'Phone')).slice(0, 120);
 }
 
 /** Join code + new PIN → this phone becomes the bound device and is signed in. */

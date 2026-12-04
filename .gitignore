@@ -26,3 +26,6 @@ Thumbs.db
 
 # Raw Playwright recordings (converted to MP4 for the tutorial)
 tools/promo/public/tutorial/*.webm
+
+# Public Supabase URL + publishable key for production builds (no secrets).
+!apps/hazri/.env.production

@@ -1,0 +1,164 @@
+import {
+  createJoinCode,
+  listStaff,
+  resetPin,
+  revokeDevice,
+  setEmployeeActive,
+  todayIst,
+  updateEmployee,
+  type JoinCode,
+  type StaffMember,
+} from '@repo/db';
+import { Button, Icon, Input, Sheet, SheetContent, StatusPill, toast } from '@repo/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { ChevronRight, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import { AppShell } from '../components/AppShell.tsx';
+import { CodeCard } from '../components/CodeCard.tsx';
+import { db } from '../lib/db.ts';
+import { parseRupees, rupees, shortDate } from '../lib/format.ts';
+import { useMe } from '../lib/me.ts';
+
+export const Route = createFileRoute('/admin/staff')({
+  component: () => (
+    <AppShell role="admin" title="Staff">
+      <Staff />
+    </AppShell>
+  ),
+});
+
+function Staff() {
+  const me = useMe().data;
+  const orgId = me?.orgId ?? '';
+  const staff = useQuery({ queryKey: ['staff', orgId], queryFn: () => listStaff(db, orgId), enabled: !!orgId });
+  const [openId, setOpenId] = useState<string>();
+  const open = staff.data?.find((s) => s.id === openId);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Button asChild variant="accent" size="lg">
+        <Link to="/admin/add">
+          <Icon icon={UserPlus} size={20} /> Quick add staff
+        </Link>
+      </Button>
+      {!staff.data ? (
+        <p className="p-4 text-ink-2">Loading…</p>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          {staff.data.map((s) => (
+            <li key={s.id}>
+              <button
+                className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-sunken"
+                onClick={() => { setOpenId(s.id); }}
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{s.name}</p>
+                  <p className="num text-sm text-ink-2">
+                    {rupees(s.monthlyPaise)}/month{s.phone ? ` · ${s.phone}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {!s.isActive ? (
+                    <StatusPill tone="neutral">Off</StatusPill>
+                  ) : s.device ? (
+                    <StatusPill tone="success">Phone set</StatusPill>
+                  ) : (
+                    <StatusPill tone="warning">No phone</StatusPill>
+                  )}
+                  <Icon icon={ChevronRight} size={18} className="text-ink-3" />
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && me ? <StaffSheet key={open.id} member={open} business={me.orgName} onClose={() => { setOpenId(undefined); }} /> : null}
+    </div>
+  );
+}
+
+function StaffSheet({ member, business, onClose }: { member: StaffMember; business: string; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(member.name);
+  const [phone, setPhone] = useState(member.phone ?? '');
+  const [salary, setSalary] = useState(String(member.monthlyPaise / 100));
+  const [joinDate, setJoinDate] = useState(member.joinDate);
+  const [salaryFrom, setSalaryFrom] = useState(`${todayIst().slice(0, 7)}-01`);
+  const [code, setCode] = useState<JoinCode>();
+  const [busy, setBusy] = useState(false);
+
+  const run = (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    action().then(
+      async () => {
+        setBusy(false);
+        toast({ title: message, tone: 'success' });
+        await queryClient.invalidateQueries({ queryKey: ['staff'] });
+        await queryClient.invalidateQueries({ queryKey: ['month'] });
+        await queryClient.invalidateQueries({ queryKey: ['live'] });
+      },
+      (e: unknown) => {
+        setBusy(false);
+        toast({ title: e instanceof Error ? e.message : 'Could not save', tone: 'danger' });
+      },
+    );
+  };
+  const salaryPaise = parseRupees(salary);
+  const salaryChanged = salaryPaise !== member.monthlyPaise;
+
+  return (
+    <Sheet open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <SheetContent title={member.name} description={member.device ? `Phone: ${member.device.label ?? 'set'} since ${shortDate(member.device.createdAt.slice(0, 10))}` : 'No phone registered yet'}>
+        <div className="flex flex-col gap-4 pb-4">
+          {code ? <CodeCard code={code} name={member.name} phone={member.phone} business={business} /> : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" busy={busy} disabled={!member.isActive}
+              onClick={() => { run(() => createJoinCode(db, member.id).then(setCode), 'New join code ready'); }}>
+              New join code
+            </Button>
+            <Button variant="secondary" busy={busy} disabled={!member.isActive}
+              onClick={() => { run(() => resetPin(db, member.id).then(setCode), 'PIN cleared. Send the new code.'); }}>
+              Reset PIN
+            </Button>
+            <Button variant="danger" busy={busy} disabled={!member.device}
+              onClick={() => {
+                if (confirm(`Sign ${member.name}'s phone out and unlink it?`)) run(() => revokeDevice(db, member.id), 'Phone unlinked');
+              }}>
+              Revoke phone
+            </Button>
+            <Button variant="danger" busy={busy}
+              onClick={() => {
+                if (member.isActive && !confirm(`Switch off ${member.name}? They can no longer check in.`)) return;
+                run(() => setEmployeeActive(db, member.id, !member.isActive), member.isActive ? 'Switched off' : 'Switched on');
+              }}>
+              {member.isActive ? 'Deactivate' : 'Reactivate'}
+            </Button>
+          </div>
+
+          <form
+            className="flex flex-col gap-3 border-t border-line pt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (salaryPaise === undefined) return;
+              run(() => updateEmployee(db, { id: member.id, name, phone, joinDate, monthlyPaise: salaryPaise, salaryFrom }), 'Saved');
+            }}
+          >
+            <Input label="Name" required value={name} onChange={(e) => { setName(e.target.value); }} />
+            <Input label="Phone" type="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); }} />
+            <Input label="Monthly salary" numeric prefix="₹" value={salary} error={salaryPaise === undefined ? 'Enter an amount' : undefined}
+              onChange={(e) => { setSalary(e.target.value); }} />
+            {salaryChanged ? (
+              <Input label="New salary from" type="date" value={salaryFrom} onChange={(e) => { setSalaryFrom(e.target.value); }}
+                hint="Months from this date use the new salary." />
+            ) : null}
+            <Input label="Joining date" type="date" value={joinDate} onChange={(e) => { setJoinDate(e.target.value); }} />
+            <Button type="submit" variant="primary" size="lg" busy={busy}>
+              Save changes
+            </Button>
+          </form>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -17,7 +17,7 @@ function pad(n: number): string {
 
 function check<T>(result: { data: T; error: null } | { data: unknown; error: { message: string; code?: string } }): T {
   if (result.error) throw friendly(result.error);
-  return result.data as T;
+  return result.data;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -159,7 +159,7 @@ export async function liveStatus(db: Db, orgId: string): Promise<LiveRow[]> {
     employeeId: r.employee_id,
     name: r.name,
     status: r.status as LiveStatus,
-    inAt: r.in_at as string | null,
+    inAt: r.in_at,
   }));
 }
 

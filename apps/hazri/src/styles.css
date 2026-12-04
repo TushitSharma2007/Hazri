@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@repo/ui/theme.css';
+
+html,
+body {
+  overscroll-behavior-y: none;
+}
