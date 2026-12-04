@@ -148,3 +148,22 @@ describe('geofence', () => {
     });
   });
 });
+
+describe('calendar', () => {
+  it('fills offs, holidays and stored statuses', async () => {
+    const { monthCalendar } = await import('./calendar.ts');
+    const days = monthCalendar({
+      year: 2026,
+      month: 12,
+      today: '2026-12-10',
+      joinDate: '2026-12-02',
+      rules: [{ effective_from: '2000-01-01', weekly_off: [0] }],
+      holidays: [{ day: '2026-12-25', name: 'Christmas' }],
+      statuses: [{ day: '2026-12-03', status: 'late', half_day: true }],
+    });
+    expect(days[5]).toMatchObject({ date: '2026-12-06', status: 'off', offReason: 'Weekly off' });
+    expect(days[24]).toMatchObject({ status: 'holiday', offReason: 'Christmas', future: true });
+    expect(days[2]).toMatchObject({ status: 'late', halfDay: true });
+    expect(days[0]).toMatchObject({ beforeJoin: true });
+  });
+});

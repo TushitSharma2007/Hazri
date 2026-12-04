@@ -5,25 +5,39 @@ export type Database = {
   
   "public": {
           Tables: {
-            "audit_log": {
+            "advances": {
                   Row: {
-                    "action": string,"actor_membership_id": string | null,"created_at": string,"details": NonNullable<Json>,"entity": string,"entity_id": string | null,"id": string,"org_id": string,"outlet_id": string | null
+                    "amount_paise": number,"created_at": string,"created_by": string | null,"day": string,"employee_id": string,"id": string,"mode": Database["public"]['Enums']["pay_mode"],"note": string | null,"org_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor_membership_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"entity": string,"entity_id"?: string | null,"id"?: string,"org_id": string,"outlet_id"?: string | null
+                    "amount_paise": number,"created_at"?: string,"created_by"?: string | null,"day": string,"employee_id": string,"id"?: string,"mode"?: Database["public"]['Enums']["pay_mode"],"note"?: string | null,"org_id": string
                   }
                   Update: {
-                    "action"?: string,"actor_membership_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"entity"?: string,"entity_id"?: string | null,"id"?: string,"org_id"?: string,"outlet_id"?: string | null
+                    "amount_paise"?: number,"created_at"?: string,"created_by"?: string | null,"day"?: string,"employee_id"?: string,"id"?: string,"mode"?: Database["public"]['Enums']["pay_mode"],"note"?: string | null,"org_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "audit_log_actor_membership_id_fkey"
-      columns: ["actor_membership_id"]
+      foreignKeyName: "advances_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
+      referencedRelation: "employees"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"audit_log": {
+                  Row: {
+                    "action": string,"actor": string | null,"at": string,"details": NonNullable<Json>,"employee_id": string | null,"id": number,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor"?: string | null,"at"?: string,"details"?: NonNullable<Json>,"employee_id"?: string | null,"id"?: never,"org_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string | null,"at"?: string,"details"?: NonNullable<Json>,"employee_id"?: string | null,"id"?: never,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
       foreignKeyName: "audit_log_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
@@ -31,544 +45,200 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"cash_movements": {
+                },"checkins": {
                   Row: {
-                    "amount_paise": number,"by_membership": string | null,"by_name": string,"created_at": string,"id": string,"kind": string,"org_id": string,"outlet_id": string,"reason": string,"shift_id": string
+                    "accuracy_m": number | null,"corrected": boolean,"created_at": string,"day": string,"device_id": string | null,"distance_m": number | null,"employee_id": string,"id": string,"in_at": string,"late": boolean,"org_id": string,"out_at": string | null,"out_kind": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_paise": number,"by_membership"?: string | null,"by_name": string,"created_at": string,"id": string,"kind": string,"org_id": string,"outlet_id": string,"reason": string,"shift_id": string
+                    "accuracy_m"?: number | null,"corrected"?: boolean,"created_at"?: string,"day": string,"device_id"?: string | null,"distance_m"?: number | null,"employee_id": string,"id"?: string,"in_at": string,"late"?: boolean,"org_id": string,"out_at"?: string | null,"out_kind"?: string | null
                   }
                   Update: {
-                    "amount_paise"?: number,"by_membership"?: string | null,"by_name"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"org_id"?: string,"outlet_id"?: string,"reason"?: string,"shift_id"?: string
+                    "accuracy_m"?: number | null,"corrected"?: boolean,"created_at"?: string,"day"?: string,"device_id"?: string | null,"distance_m"?: number | null,"employee_id"?: string,"id"?: string,"in_at"?: string,"late"?: boolean,"org_id"?: string,"out_at"?: string | null,"out_kind"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "cash_movements_by_membership_fkey"
-      columns: ["by_membership"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "cash_movements_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "cash_movements_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    },{
-      foreignKeyName: "cash_movements_shift_id_org_id_fkey"
-      columns: ["shift_id","org_id"]
-isOneToOne: false
-      referencedRelation: "shift_summaries"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "cash_movements_shift_id_org_id_fkey"
-      columns: ["shift_id","org_id"]
-isOneToOne: false
-      referencedRelation: "shifts"
-      referencedColumns: ["id","org_id"]
-    }
-                  ]
-                },"categories": {
-                  Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"name": string,"org_id": string,"sort": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"sort"?: number
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"sort"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "categories_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"customers": {
-                  Row: {
-                    "created_at": string,"id": string,"name": string | null,"note": string | null,"org_id": string,"phone": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"name"?: string | null,"note"?: string | null,"org_id": string,"phone": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string | null,"note"?: string | null,"org_id"?: string,"phone"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "customers_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"device_pairings": {
-                  Row: {
-                    "code_hash": string,"created_at": string,"created_by": string | null,"device_id": string | null,"expires_at": string,"id": string,"label": string,"org_id": string,"outlet_id": string,"used_at": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "code_hash": string,"created_at"?: string,"created_by"?: string | null,"device_id"?: string | null,"expires_at": string,"id"?: string,"label": string,"org_id": string,"outlet_id": string,"used_at"?: string | null
-                  }
-                  Update: {
-                    "code_hash"?: string,"created_at"?: string,"created_by"?: string | null,"device_id"?: string | null,"expires_at"?: string,"id"?: string,"label"?: string,"org_id"?: string,"outlet_id"?: string,"used_at"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "device_pairings_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "device_pairings_device_id_fkey"
+      foreignKeyName: "checkins_device_id_fkey"
       columns: ["device_id"]
 isOneToOne: false
       referencedRelation: "devices"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "device_pairings_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
+      foreignKeyName: "checkins_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "outlets"
+      referencedRelation: "employees"
       referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "device_pairings_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
+    }
+                  ]
+                },"day_status": {
+                  Row: {
+                    "day": string,"employee_id": string,"half_day": boolean,"id": string,"note": string | null,"org_id": string,"set_by": string,"status": Database["public"]['Enums']["day_kind"],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"employee_id": string,"half_day"?: boolean,"id"?: string,"note"?: string | null,"org_id": string,"set_by"?: string,"status": Database["public"]['Enums']["day_kind"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "day"?: string,"employee_id"?: string,"half_day"?: boolean,"id"?: string,"note"?: string | null,"org_id"?: string,"set_by"?: string,"status"?: Database["public"]['Enums']["day_kind"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "day_status_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
+      referencedRelation: "employees"
+      referencedColumns: ["id","org_id"]
     }
                   ]
                 },"devices": {
                   Row: {
-                    "code": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"label": string,"last_seen_at": string | null,"org_id": string,"outlet_id": string,"revoked_at": string | null,"secret_hash": string | null,"user_id": string | null
+                    "created_at": string,"employee_id": string,"id": string,"label": string | null,"last_seen_at": string | null,"org_id": string,"revoked_at": string | null,"secret_hash": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"label": string,"last_seen_at"?: string | null,"org_id": string,"outlet_id": string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"employee_id": string,"id"?: string,"label"?: string | null,"last_seen_at"?: string | null,"org_id": string,"revoked_at"?: string | null,"secret_hash": string,"status"?: string
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"label"?: string,"last_seen_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"employee_id"?: string,"id"?: string,"label"?: string | null,"last_seen_at"?: string | null,"org_id"?: string,"revoked_at"?: string | null,"secret_hash"?: string,"status"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "devices_created_by_fkey"
-      columns: ["created_by"]
+      foreignKeyName: "devices_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "devices_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "devices_outlet_id_fkey"
-      columns: ["outlet_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "devices_outlet_id_fkey"
-      columns: ["outlet_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id"]
-    },{
-      foreignKeyName: "devices_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"expenses": {
-                  Row: {
-                    "amount_paise": number,"category": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"note": string | null,"org_id": string,"outlet_id": string | null,"paid_via": string,"spent_on": string,"updated_at": string,"vendor": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "amount_paise": number,"category": string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id": string,"note"?: string | null,"org_id": string,"outlet_id"?: string | null,"paid_via": string,"spent_on": string,"updated_at"?: string,"vendor"?: string | null
-                  }
-                  Update: {
-                    "amount_paise"?: number,"category"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"note"?: string | null,"org_id"?: string,"outlet_id"?: string | null,"paid_via"?: string,"spent_on"?: string,"updated_at"?: string,"vendor"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "expenses_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "expenses_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "expenses_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "expenses_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    }
-                  ]
-                },"item_modifier_groups": {
-                  Row: {
-                    "group_id": string,"item_id": string,"org_id": string,"sort": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "group_id": string,"item_id": string,"org_id": string,"sort"?: number
-                  }
-                  Update: {
-                    "group_id"?: string,"item_id"?: string,"org_id"?: string,"sort"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "item_modifier_groups_group_id_org_id_fkey"
-      columns: ["group_id","org_id"]
-isOneToOne: false
-      referencedRelation: "modifier_groups"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "item_modifier_groups_item_id_org_id_fkey"
-      columns: ["item_id","org_id"]
-isOneToOne: false
-      referencedRelation: "items"
+      referencedRelation: "employees"
       referencedColumns: ["id","org_id"]
     }
                   ]
-                },"item_outlet_overrides": {
+                },"employee_pins": {
                   Row: {
-                    "id": string,"is_available": boolean,"item_id": string,"org_id": string,"outlet_id": string,"price_paise": number | null,"updated_at": string,"variant_id": string | null
+                    "employee_id": string,"failed": number,"locked_at": string | null,"org_id": string,"pin_hash": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"is_available"?: boolean,"item_id": string,"org_id": string,"outlet_id": string,"price_paise"?: number | null,"updated_at"?: string,"variant_id"?: string | null
+                    "employee_id": string,"failed"?: number,"locked_at"?: string | null,"org_id": string,"pin_hash": string,"updated_at"?: string
                   }
                   Update: {
-                    "id"?: string,"is_available"?: boolean,"item_id"?: string,"org_id"?: string,"outlet_id"?: string,"price_paise"?: number | null,"updated_at"?: string,"variant_id"?: string | null
+                    "employee_id"?: string,"failed"?: number,"locked_at"?: string | null,"org_id"?: string,"pin_hash"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "item_outlet_overrides_item_id_org_id_fkey"
-      columns: ["item_id","org_id"]
+      foreignKeyName: "employee_pins_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "items"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "item_outlet_overrides_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "item_outlet_overrides_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    },{
-      foreignKeyName: "item_outlet_overrides_variant_id_org_id_fkey"
-      columns: ["variant_id","org_id"]
-isOneToOne: false
-      referencedRelation: "item_variants"
+      referencedRelation: "employees"
       referencedColumns: ["id","org_id"]
     }
                   ]
-                },"item_variants": {
+                },"employee_salaries": {
                   Row: {
-                    "id": string,"item_id": string,"name": string,"org_id": string,"price_paise": number,"sort": number
+                    "created_at": string,"created_by": string | null,"effective_from": string,"employee_id": string,"id": string,"monthly_paise": number,"org_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"item_id": string,"name": string,"org_id": string,"price_paise": number,"sort"?: number
+                    "created_at"?: string,"created_by"?: string | null,"effective_from": string,"employee_id": string,"id"?: string,"monthly_paise": number,"org_id": string
                   }
                   Update: {
-                    "id"?: string,"item_id"?: string,"name"?: string,"org_id"?: string,"price_paise"?: number,"sort"?: number
+                    "created_at"?: string,"created_by"?: string | null,"effective_from"?: string,"employee_id"?: string,"id"?: string,"monthly_paise"?: number,"org_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "item_variants_item_id_org_id_fkey"
-      columns: ["item_id","org_id"]
+      foreignKeyName: "employee_salaries_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "items"
-      referencedColumns: ["id","org_id"]
-    }
-                  ]
-                },"items": {
-                  Row: {
-                    "category_id": string,"code": string,"created_at": string,"description": string | null,"food": Database["public"]['Enums']["food_type"],"id": string,"is_active": boolean,"name": string,"org_id": string,"price_paise": number,"sort": number,"tax_rate_bp": number,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "category_id": string,"code": string,"created_at"?: string,"description"?: string | null,"food"?: Database["public"]['Enums']["food_type"],"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"price_paise": number,"sort"?: number,"tax_rate_bp"?: number,"updated_at"?: string
-                  }
-                  Update: {
-                    "category_id"?: string,"code"?: string,"created_at"?: string,"description"?: string | null,"food"?: Database["public"]['Enums']["food_type"],"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"price_paise"?: number,"sort"?: number,"tax_rate_bp"?: number,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "items_category_id_org_id_fkey"
-      columns: ["category_id","org_id"]
-isOneToOne: false
-      referencedRelation: "categories"
+      referencedRelation: "employees"
       referencedColumns: ["id","org_id"]
     },{
-      foreignKeyName: "items_org_id_fkey"
+      foreignKeyName: "employee_salaries_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["id"]
     }
                   ]
-                },"loyalty_cards": {
+                },"employees": {
                   Row: {
-                    "created_at": string,"customer_id": string,"id": string,"last_stamp_at": string | null,"lifetime_stamps": number,"org_id": string,"phone": string,"points": number,"stamps": number,"version": number,"welcome_given": boolean
+                    "created_at": string,"id": string,"is_active": boolean,"join_date": string,"leave_date": string | null,"name": string,"org_id": string,"phone": string | null,"shop_id": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_id": string,"id"?: string,"last_stamp_at"?: string | null,"lifetime_stamps"?: number,"org_id": string,"phone": string,"points"?: number,"stamps"?: number,"version"?: number,"welcome_given"?: boolean
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"join_date": string,"leave_date"?: string | null,"name": string,"org_id": string,"phone"?: string | null,"shop_id": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string,"id"?: string,"last_stamp_at"?: string | null,"lifetime_stamps"?: number,"org_id"?: string,"phone"?: string,"points"?: number,"stamps"?: number,"version"?: number,"welcome_given"?: boolean
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"join_date"?: string,"leave_date"?: string | null,"name"?: string,"org_id"?: string,"phone"?: string | null,"shop_id"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "loyalty_cards_customer_id_fkey"
-      columns: ["customer_id"]
-isOneToOne: false
-      referencedRelation: "loyalty_customers"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "loyalty_cards_org_id_fkey"
+      foreignKeyName: "employees_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_shop_id_org_id_fkey"
+      columns: ["shop_id","org_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id","org_id"]
     }
                   ]
-                },"loyalty_customers": {
+                },"holidays": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"phone": string,"updated_at": string
+                    "created_at": string,"day": string,"id": string,"name": string,"org_id": string,"shop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"name": string,"phone": string,"updated_at"?: string
+                    "created_at"?: string,"day": string,"id"?: string,"name": string,"org_id": string,"shop_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"phone"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"loyalty_events": {
-                  Row: {
-                    "created_at": string,"id": string,"org_id": string,"payload": NonNullable<Json>,"type": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"org_id": string,"payload"?: NonNullable<Json>,"type": string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"org_id"?: string,"payload"?: NonNullable<Json>,"type"?: string
+                    "created_at"?: string,"day"?: string,"id"?: string,"name"?: string,"org_id"?: string,"shop_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "loyalty_events_org_id_fkey"
+      foreignKeyName: "holidays_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["id"]
-    }
-                  ]
-                },"loyalty_intents": {
-                  Row: {
-                    "claimed_at": string | null,"claimed_by": string | null,"created_at": string,"expires_at": string,"id": string,"ip": string | null,"method": string,"org_id": string,"outlet_id": string,"stamp_point_id": string,"ua": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "claimed_at"?: string | null,"claimed_by"?: string | null,"created_at"?: string,"expires_at": string,"id"?: string,"ip"?: string | null,"method": string,"org_id": string,"outlet_id": string,"stamp_point_id": string,"ua"?: string | null
-                  }
-                  Update: {
-                    "claimed_at"?: string | null,"claimed_by"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"ip"?: string | null,"method"?: string,"org_id"?: string,"outlet_id"?: string,"stamp_point_id"?: string,"ua"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "loyalty_intents_claimed_by_fkey"
-      columns: ["claimed_by"]
-isOneToOne: false
-      referencedRelation: "loyalty_customers"
-      referencedColumns: ["id"]
     },{
-      foreignKeyName: "loyalty_intents_stamp_point_id_fkey"
-      columns: ["stamp_point_id"]
+      foreignKeyName: "holidays_shop_id_org_id_fkey"
+      columns: ["shop_id","org_id"]
 isOneToOne: false
-      referencedRelation: "loyalty_stamp_points"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"loyalty_programs": {
-                  Row: {
-                    "bill_match_minutes": number,"is_active": boolean,"org_id": string,"rules": NonNullable<Json>,"stamp_mode": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bill_match_minutes"?: number,"is_active"?: boolean,"org_id": string,"rules": NonNullable<Json>,"stamp_mode"?: string,"updated_at"?: string
-                  }
-                  Update: {
-                    "bill_match_minutes"?: number,"is_active"?: boolean,"org_id"?: string,"rules"?: NonNullable<Json>,"stamp_mode"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "loyalty_programs_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: true
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"loyalty_rewards": {
-                  Row: {
-                    "card_id": string,"code": string,"customer_id": string,"expires_at": string | null,"id": string,"org_id": string,"redeemed_at": string | null,"redeemed_by": string | null,"redeemed_outlet_id": string | null,"reward": NonNullable<Json>,"status": string,"tier_index": number | null,"title": string,"unlocked_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "card_id": string,"code": string,"customer_id": string,"expires_at"?: string | null,"id"?: string,"org_id": string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"redeemed_outlet_id"?: string | null,"reward": NonNullable<Json>,"status"?: string,"tier_index"?: number | null,"title": string,"unlocked_at"?: string
-                  }
-                  Update: {
-                    "card_id"?: string,"code"?: string,"customer_id"?: string,"expires_at"?: string | null,"id"?: string,"org_id"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"redeemed_outlet_id"?: string | null,"reward"?: NonNullable<Json>,"status"?: string,"tier_index"?: number | null,"title"?: string,"unlocked_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "loyalty_rewards_card_id_org_id_fkey"
-      columns: ["card_id","org_id"]
-isOneToOne: false
-      referencedRelation: "loyalty_cards"
+      referencedRelation: "shops"
       referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "loyalty_rewards_customer_id_fkey"
-      columns: ["customer_id"]
-isOneToOne: false
-      referencedRelation: "loyalty_customers"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "loyalty_rewards_redeemed_by_fkey"
-      columns: ["redeemed_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
     }
                   ]
-                },"loyalty_stamp_points": {
+                },"join_codes": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"kind": string,"label": string,"last_counter": number | null,"org_id": string,"outlet_id": string,"tag_uid": string | null,"token": string
+                    "code_hash": string,"created_at": string,"created_by": string | null,"employee_id": string,"expires_at": string,"id": string,"org_id": string,"used_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind": string,"label": string,"last_counter"?: number | null,"org_id": string,"outlet_id": string,"tag_uid"?: string | null,"token": string
+                    "code_hash": string,"created_at"?: string,"created_by"?: string | null,"employee_id": string,"expires_at": string,"id"?: string,"org_id": string,"used_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string,"label"?: string,"last_counter"?: number | null,"org_id"?: string,"outlet_id"?: string,"tag_uid"?: string | null,"token"?: string
+                    "code_hash"?: string,"created_at"?: string,"created_by"?: string | null,"employee_id"?: string,"expires_at"?: string,"id"?: string,"org_id"?: string,"used_at"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "loyalty_stamp_points_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
+      foreignKeyName: "join_codes_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "outlets"
+      referencedRelation: "employees"
       referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "loyalty_stamp_points_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    }
-                  ]
-                },"loyalty_stamps": {
-                  Row: {
-                    "card_id": string,"count": number,"created_at": string,"customer_id": string,"decided_at": string | null,"decided_by": string | null,"id": string,"intent_id": string | null,"method": string,"org_id": string,"outlet_id": string,"pos_order_id": string | null,"reason": string | null,"status": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "card_id": string,"count"?: number,"created_at"?: string,"customer_id": string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"intent_id"?: string | null,"method": string,"org_id": string,"outlet_id": string,"pos_order_id"?: string | null,"reason"?: string | null,"status"?: string
-                  }
-                  Update: {
-                    "card_id"?: string,"count"?: number,"created_at"?: string,"customer_id"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"intent_id"?: string | null,"method"?: string,"org_id"?: string,"outlet_id"?: string,"pos_order_id"?: string | null,"reason"?: string | null,"status"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "loyalty_stamps_card_id_org_id_fkey"
-      columns: ["card_id","org_id"]
-isOneToOne: false
-      referencedRelation: "loyalty_cards"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "loyalty_stamps_customer_id_fkey"
-      columns: ["customer_id"]
-isOneToOne: false
-      referencedRelation: "loyalty_customers"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "loyalty_stamps_decided_by_fkey"
-      columns: ["decided_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "loyalty_stamps_intent_id_fkey"
-      columns: ["intent_id"]
-isOneToOne: true
-      referencedRelation: "loyalty_intents"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "loyalty_stamps_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "loyalty_stamps_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"memberships": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"org_id": string,"outlet_ids": (string)[],"role": Database["public"]['Enums']["app_role"],"user_id": string
+                    "created_at": string,"id": string,"is_active": boolean,"org_id": string,"role": Database["public"]['Enums']["org_role"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"org_id": string,"outlet_ids"?: (string)[],"role": Database["public"]['Enums']["app_role"],"user_id": string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"org_id": string,"role": Database["public"]['Enums']["org_role"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"org_id"?: string,"outlet_ids"?: (string)[],"role"?: Database["public"]['Enums']["app_role"],"user_id"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"org_id"?: string,"role"?: Database["public"]['Enums']["org_role"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -585,416 +255,94 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"modifier_groups": {
-                  Row: {
-                    "created_at": string,"id": string,"name": string,"org_id": string,"sort": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"org_id": string,"sort"?: number
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"sort"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "modifier_groups_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"modifiers": {
-                  Row: {
-                    "group_id": string,"id": string,"is_active": boolean,"name": string,"org_id": string,"price_paise": number,"sort": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "group_id": string,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"price_paise"?: number,"sort"?: number
-                  }
-                  Update: {
-                    "group_id"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"price_paise"?: number,"sort"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "modifiers_group_id_org_id_fkey"
-      columns: ["group_id","org_id"]
-isOneToOne: false
-      referencedRelation: "modifier_groups"
-      referencedColumns: ["id","org_id"]
-    }
-                  ]
-                },"order_items": {
-                  Row: {
-                    "discount_paise": number,"id": string,"item_id": string | null,"line_total_paise": number,"modifiers": NonNullable<Json>,"name": string,"note": string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort": number,"tax_rate_bp": number,"unit_paise": number,"variant_name": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "discount_paise"?: number,"id": string,"item_id"?: string | null,"line_total_paise": number,"modifiers"?: NonNullable<Json>,"name": string,"note"?: string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort"?: number,"tax_rate_bp": number,"unit_paise": number,"variant_name"?: string | null
-                  }
-                  Update: {
-                    "discount_paise"?: number,"id"?: string,"item_id"?: string | null,"line_total_paise"?: number,"modifiers"?: NonNullable<Json>,"name"?: string,"note"?: string | null,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"qty"?: number,"sort"?: number,"tax_rate_bp"?: number,"unit_paise"?: number,"variant_name"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "order_items_order_id_org_id_fkey"
-      columns: ["order_id","org_id"]
-isOneToOne: false
-      referencedRelation: "orders"
-      referencedColumns: ["id","org_id"]
-    }
-                  ]
-                },"orders": {
-                  Row: {
-                    "bill_discount": Json | null,"bill_number": string,"bill_seq": number,"billed_by": string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_phone": string | null,"device_id": string,"discount_approved_by": string | null,"discount_paise": number,"discount_reason": string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"round_off_paise": number,"sgst_paise": number,"shift_id": string | null,"status": Database["public"]['Enums']["order_status"],"synced_at": string,"table_label": string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bill_discount"?: Json | null,"bill_number": string,"bill_seq": number,"billed_by"?: string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_phone"?: string | null,"device_id": string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"round_off_paise": number,"sgst_paise": number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
-                  }
-                  Update: {
-                    "bill_discount"?: Json | null,"bill_number"?: string,"bill_seq"?: number,"billed_by"?: string | null,"billed_by_name"?: string,"business_date"?: string,"cgst_paise"?: number,"created_at"?: string,"customer_phone"?: string | null,"device_id"?: string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year"?: string,"gst_scheme"?: string,"id"?: string,"item_total_paise"?: number,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"prices_include_tax"?: boolean,"round_off_paise"?: number,"sgst_paise"?: number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding"?: string,"taxable_paise"?: number,"total_paise"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "orders_billed_by_fkey"
-      columns: ["billed_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "orders_device_id_org_id_fkey"
-      columns: ["device_id","org_id"]
-isOneToOne: false
-      referencedRelation: "devices"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "orders_discount_approved_by_fkey"
-      columns: ["discount_approved_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "orders_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "orders_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    },{
-      foreignKeyName: "orders_voided_by_fkey"
-      columns: ["voided_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"orgs": {
                   Row: {
-                    "created_at": string,"customer_code": string,"day_close_hour": number,"grace_days": number,"gst_scheme": string,"gstin": string | null,"id": string,"modules": (string)[],"name": string,"plan": string,"prices_include_tax": boolean,"slug": string,"timezone": string,"usage": NonNullable<Json>
+                    "created_at": string,"customer_id": string,"id": string,"modules": (string)[],"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_code"?: string,"day_close_hour"?: number,"grace_days"?: number,"gst_scheme"?: string,"gstin"?: string | null,"id"?: string,"modules"?: (string)[],"name": string,"plan"?: string,"prices_include_tax"?: boolean,"slug": string,"timezone"?: string,"usage"?: NonNullable<Json>
+                    "created_at"?: string,"customer_id": string,"id"?: string,"modules"?: (string)[],"name": string
                   }
                   Update: {
-                    "created_at"?: string,"customer_code"?: string,"day_close_hour"?: number,"grace_days"?: number,"gst_scheme"?: string,"gstin"?: string | null,"id"?: string,"modules"?: (string)[],"name"?: string,"plan"?: string,"prices_include_tax"?: boolean,"slug"?: string,"timezone"?: string,"usage"?: NonNullable<Json>
+                    "created_at"?: string,"customer_id"?: string,"id"?: string,"modules"?: (string)[],"name"?: string
                   }
                   Relationships: [
                     
                   ]
-                },"outlets": {
+                },"payouts": {
                   Row: {
-                    "address": string | null,"city": string | null,"code": string,"created_at": string,"id": string,"is_active": boolean,"name": string,"org_id": string,"upi_vpa": string | null
+                    "amount_paise": number,"created_at": string,"created_by": string | null,"day": string,"employee_id": string,"for_month": string,"id": string,"mode": Database["public"]['Enums']["pay_mode"],"note": string | null,"org_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
+                    "amount_paise": number,"created_at"?: string,"created_by"?: string | null,"day": string,"employee_id": string,"for_month": string,"id"?: string,"mode"?: Database["public"]['Enums']["pay_mode"],"note"?: string | null,"org_id": string
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
+                    "amount_paise"?: number,"created_at"?: string,"created_by"?: string | null,"day"?: string,"employee_id"?: string,"for_month"?: string,"id"?: string,"mode"?: Database["public"]['Enums']["pay_mode"],"note"?: string | null,"org_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "outlets_org_id_fkey"
-      columns: ["org_id"]
+      foreignKeyName: "payouts_employee_id_org_id_fkey"
+      columns: ["employee_id","org_id"]
 isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"payments": {
-                  Row: {
-                    "amount_paise": number,"created_at": string,"id": string,"mode": Database["public"]['Enums']["payment_mode"],"order_id": string,"org_id": string,"outlet_id": string,"tendered_paise": number | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "amount_paise": number,"created_at": string,"id": string,"mode": Database["public"]['Enums']["payment_mode"],"order_id": string,"org_id": string,"outlet_id": string,"tendered_paise"?: number | null
-                  }
-                  Update: {
-                    "amount_paise"?: number,"created_at"?: string,"id"?: string,"mode"?: Database["public"]['Enums']["payment_mode"],"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"tendered_paise"?: number | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "payments_order_id_org_id_fkey"
-      columns: ["order_id","org_id"]
-isOneToOne: false
-      referencedRelation: "orders"
+      referencedRelation: "employees"
       referencedColumns: ["id","org_id"]
     }
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"phone": string | null
+                    "created_at": string,"full_name": string,"id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name": string,"id": string,"phone"?: string | null
+                    "created_at"?: string,"full_name": string,"id": string
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null
+                    "created_at"?: string,"full_name"?: string,"id"?: string
                   }
                   Relationships: [
                     
                   ]
-                },"purchases": {
+                },"shop_rules": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"invoice_ref": string | null,"note": string | null,"org_id": string,"outlet_id": string,"purchased_on": string,"total_paise": number,"vendor_id": string | null
+                    "closes": string,"created_at": string,"created_by": string | null,"early_min": number,"effective_from": string,"free_lates": number,"grace_min": number,"id": string,"lat": number,"late_fine_every": boolean,"late_fine_paise": number,"lng": number,"max_accuracy_m": number,"opens": string,"org_id": string,"radius_m": number,"shop_id": string,"weekly_off": (number)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"invoice_ref"?: string | null,"note"?: string | null,"org_id": string,"outlet_id": string,"purchased_on": string,"total_paise": number,"vendor_id"?: string | null
+                    "closes": string,"created_at"?: string,"created_by"?: string | null,"early_min"?: number,"effective_from": string,"free_lates"?: number,"grace_min"?: number,"id"?: string,"lat": number,"late_fine_every"?: boolean,"late_fine_paise"?: number,"lng": number,"max_accuracy_m"?: number,"opens": string,"org_id": string,"radius_m"?: number,"shop_id": string,"weekly_off"?: (number)[]
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"invoice_ref"?: string | null,"note"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchased_on"?: string,"total_paise"?: number,"vendor_id"?: string | null
+                    "closes"?: string,"created_at"?: string,"created_by"?: string | null,"early_min"?: number,"effective_from"?: string,"free_lates"?: number,"grace_min"?: number,"id"?: string,"lat"?: number,"late_fine_every"?: boolean,"late_fine_paise"?: number,"lng"?: number,"max_accuracy_m"?: number,"opens"?: string,"org_id"?: string,"radius_m"?: number,"shop_id"?: string,"weekly_off"?: (number)[]
                   }
                   Relationships: [
                     {
-      foreignKeyName: "purchases_created_by_fkey"
-      columns: ["created_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "purchases_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "purchases_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    },{
-      foreignKeyName: "purchases_vendor_id_org_id_fkey"
-      columns: ["vendor_id","org_id"]
-isOneToOne: false
-      referencedRelation: "vendors"
-      referencedColumns: ["id","org_id"]
-    }
-                  ]
-                },"raw_materials": {
-                  Row: {
-                    "cost_paise_per_unit": number,"created_at": string,"id": string,"is_active": boolean,"low_stock_at": number,"name": string,"org_id": string,"unit": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name": string,"org_id": string,"unit": string
-                  }
-                  Update: {
-                    "cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name"?: string,"org_id"?: string,"unit"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "raw_materials_org_id_fkey"
+      foreignKeyName: "shop_rules_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "orgs"
       referencedColumns: ["id"]
-    }
-                  ]
-                },"recipe_lines": {
-                  Row: {
-                    "created_at": string,"id": string,"item_id": string | null,"modifier_id": string | null,"org_id": string,"qty": number,"raw_material_id": string,"variant_id": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id": string,"qty": number,"raw_material_id": string,"variant_id"?: string | null
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id"?: string,"qty"?: number,"raw_material_id"?: string,"variant_id"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "recipe_lines_item_id_org_id_fkey"
-      columns: ["item_id","org_id"]
-isOneToOne: false
-      referencedRelation: "items"
-      referencedColumns: ["id","org_id"]
     },{
-      foreignKeyName: "recipe_lines_modifier_id_org_id_fkey"
-      columns: ["modifier_id","org_id"]
+      foreignKeyName: "shop_rules_shop_id_org_id_fkey"
+      columns: ["shop_id","org_id"]
 isOneToOne: false
-      referencedRelation: "modifiers"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "recipe_lines_raw_material_id_org_id_fkey"
-      columns: ["raw_material_id","org_id"]
-isOneToOne: false
-      referencedRelation: "raw_materials"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "recipe_lines_variant_id_org_id_fkey"
-      columns: ["variant_id","org_id"]
-isOneToOne: false
-      referencedRelation: "item_variants"
+      referencedRelation: "shops"
       referencedColumns: ["id","org_id"]
     }
                   ]
-                },"shifts": {
+                },"shops": {
                   Row: {
-                    "business_date": string,"closed_at": string | null,"closed_by": string | null,"closed_by_name": string | null,"counted_cash_paise": number | null,"device_id": string,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"synced_at": string
+                    "created_at": string,"id": string,"name": string,"org_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date": string,"closed_at"?: string | null,"closed_by"?: string | null,"closed_by_name"?: string | null,"counted_cash_paise"?: number | null,"device_id": string,"expected_cash_paise"?: number | null,"id": string,"note"?: string | null,"opened_at": string,"opened_by"?: string | null,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"synced_at"?: string
+                    "created_at"?: string,"id"?: string,"name": string,"org_id": string
                   }
                   Update: {
-                    "business_date"?: string,"closed_at"?: string | null,"closed_by"?: string | null,"closed_by_name"?: string | null,"counted_cash_paise"?: number | null,"device_id"?: string,"expected_cash_paise"?: number | null,"id"?: string,"note"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"opened_by_name"?: string,"opening_cash_paise"?: number,"org_id"?: string,"outlet_id"?: string,"synced_at"?: string
+                    "created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "shifts_closed_by_fkey"
-      columns: ["closed_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "shifts_device_id_org_id_fkey"
-      columns: ["device_id","org_id"]
-isOneToOne: false
-      referencedRelation: "devices"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "shifts_opened_by_fkey"
-      columns: ["opened_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "shifts_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "shifts_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    }
-                  ]
-                },"staff_pins": {
-                  Row: {
-                    "failed_attempts": number,"locked_until": string | null,"membership_id": string,"pin_hash": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "failed_attempts"?: number,"locked_until"?: string | null,"membership_id": string,"pin_hash": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "failed_attempts"?: number,"locked_until"?: string | null,"membership_id"?: string,"pin_hash"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "staff_pins_membership_id_fkey"
-      columns: ["membership_id"]
-isOneToOne: true
-      referencedRelation: "memberships"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"stock_movements": {
-                  Row: {
-                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"org_id": string,"outlet_id": string,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"org_id": string,"outlet_id": string,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
-                  }
-                  Update: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "stock_movements_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "stock_movements_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    },{
-      foreignKeyName: "stock_movements_purchase_id_org_id_fkey"
-      columns: ["purchase_id","org_id"]
-isOneToOne: false
-      referencedRelation: "purchases"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "stock_movements_raw_material_id_org_id_fkey"
-      columns: ["raw_material_id","org_id"]
-isOneToOne: false
-      referencedRelation: "raw_materials"
-      referencedColumns: ["id","org_id"]
-    }
-                  ]
-                },"subscription_periods": {
-                  Row: {
-                    "amount_paise": number,"created_at": string,"ends_on": string,"id": string,"method": string | null,"note": string | null,"org_id": string,"paid_on": string | null,"reference": string | null,"starts_on": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "amount_paise": number,"created_at"?: string,"ends_on": string,"id"?: string,"method"?: string | null,"note"?: string | null,"org_id": string,"paid_on"?: string | null,"reference"?: string | null,"starts_on": string
-                  }
-                  Update: {
-                    "amount_paise"?: number,"created_at"?: string,"ends_on"?: string,"id"?: string,"method"?: string | null,"note"?: string | null,"org_id"?: string,"paid_on"?: string | null,"reference"?: string | null,"starts_on"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "subscription_periods_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"vendors": {
-                  Row: {
-                    "created_at": string,"gstin": string | null,"id": string,"is_active": boolean,"name": string,"note": string | null,"org_id": string,"phone": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"gstin"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"note"?: string | null,"org_id": string,"phone"?: string | null
-                  }
-                  Update: {
-                    "created_at"?: string,"gstin"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"note"?: string | null,"org_id"?: string,"phone"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "vendors_org_id_fkey"
+      foreignKeyName: "shops_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "orgs"
@@ -1004,196 +352,80 @@ isOneToOne: false
                 }
           }
           Views: {
-            "shift_summaries": {
-                  Row: {
-                    "bills": number | null,"business_date": string,"card_sales_paise": number | null,"cash_in_paise": number | null,"cash_out_paise": number | null,"cash_sales_paise": number | null,"closed_at": string | null,"closed_by_name": string | null,"counted_cash_paise": number | null,"device_code": string,"device_id": string,"device_label": string,"difference_paise": number | null,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"sales_paise": number | null,"upi_sales_paise": number | null,"void_paise": number | null,"voids": number | null
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    {
-      foreignKeyName: "shifts_device_id_org_id_fkey"
-      columns: ["device_id","org_id"]
-isOneToOne: false
-      referencedRelation: "devices"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "shifts_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "outlets"
-      referencedColumns: ["id","org_id"]
-    },{
-      foreignKeyName: "shifts_outlet_id_org_id_fkey"
-      columns: ["outlet_id","org_id"]
-isOneToOne: false
-      referencedRelation: "stock_levels"
-      referencedColumns: ["outlet_id","org_id"]
-    }
-                  ]
-                },"stock_levels": {
-                  Row: {
-                    "cost_paise_per_unit": number,"is_low": boolean | null,"last_at": string | null,"low_stock_at": number,"name": string,"org_id": string,"outlet_id": string,"outlet_name": string,"qty": number | null,"raw_material_id": string,"unit": string,"value_paise": number | null
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    {
-      foreignKeyName: "outlets_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
-    }
-                  ]
-                }
+            [_ in never]: never
           }
           Functions: {
-            "add_staff":
-{ Args: { "p": Json }; Returns: string
+            "add_employees":
+{ Args: { "p_rows": Json,"p_shop": string }; Returns: Json
                            },
-"create_pairing_code":
-{ Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+"add_holiday":
+{ Args: { "p_day": string,"p_name": string,"p_shop": string }; Returns: undefined
                            },
-"customer_list":
-{ Args: { "p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string,"p_segment"?: string }; Returns: Json
+"checkin_rules":
+{ Args: { "p_employee": string }; Returns: Json
                            },
-"customer_lookup":
-{ Args: { "p_org": string,"p_phone": string }; Returns: Json
+"correct_checkin":
+{ Args: { "p_day": string,"p_employee": string,"p_in": string,"p_note": string,"p_out": string }; Returns: undefined
                            },
-"device_last_bill_seq":
-{ Args: { "p_device_id": string,"p_financial_year": string,"p_secret"?: string }; Returns: number
+"create_join_code":
+{ Args: { "p_employee": string }; Returns: Json
                            },
-"device_open_shift":
-{ Args: { "p_device_id": string,"p_secret"?: string }; Returns: Json
-                           },
-"device_roster":
-{ Args: { "p_device_id": string,"p_secret": string }; Returns: Json
-                           },
-"ensure_personal_device":
-{ Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+"delete_money_entry":
+{ Args: { "p_id": string,"p_kind": string }; Returns: undefined
                            },
 "health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"hq_add_outlet":
-{ Args: { "p": Json }; Returns: string
-                           },
-"hq_cafe":
-{ Args: { "p_org": string }; Returns: Json
-                           },
-"hq_create_cafe":
-{ Args: { "p": Json }; Returns: Json
-                           },
-"hq_delete_period":
-{ Args: { "p_id": string,"p_org": string }; Returns: undefined
-                           },
-"hq_list_cafes":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"hq_owner":
-{ Args: { "p_org": string }; Returns: Json
-                           },
-"hq_save_period":
-{ Args: { "p": Json }; Returns: string
-                           },
-"hq_update_cafe":
-{ Args: { "p": Json }; Returns: undefined
-                           },
-"list_staff":
-{ Args: { "p_org_id": string }; Returns: Json
-                           },
-"loyalty_add_stamp_point":
-{ Args: { "p_kind": string,"p_label": string,"p_outlet": string }; Returns: Json
-                           },
-"loyalty_apply":
-{ Args: { "p": Json }; Returns: Json
-                           },
-"loyalty_begin_claim":
-{ Args: { "p": Json }; Returns: Json
-                           },
-"loyalty_card":
-{ Args: { "p_slug": string }; Returns: Json
-                           },
-"loyalty_open_intent":
-{ Args: { "p": Json }; Returns: Json
-                           },
-"loyalty_queue":
-{ Args: { "p_org": string }; Returns: Json
-                           },
-"loyalty_redeem":
-{ Args: { "p_code": string,"p_org": string,"p_outlet": string }; Returns: Json
-                           },
-"loyalty_save_profile":
-{ Args: { "p_name": string,"p_phone": string }; Returns: undefined
-                           },
-"loyalty_save_program":
-{ Args: { "p_bill_match_minutes": number,"p_org": string,"p_rules": Json,"p_stamp_mode": string }; Returns: undefined
-                           },
-"loyalty_set_stamp_point_active":
-{ Args: { "p_active": boolean,"p_point": string }; Returns: undefined
-                           },
-"loyalty_staff_for_stamp":
-{ Args: { "p_stamp": string }; Returns: string
-                           },
-"loyalty_stamp_context":
-{ Args: { "p_stamp": string }; Returns: Json
-                           },
-"my_subscription":
-{ Args: { "p_org": string }; Returns: Json
-                           },
-"pair_device":
+"join_code_lookup":
 { Args: { "p_code": string }; Returns: Json
                            },
-"profit_and_loss":
-{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+"live_status":
+{ Args: { "p_org": string }; Returns: {
+              "employee_id": string,"half_day": boolean,"in_at": string,"late": boolean,"name": string,"out_at": string,"status": string
+            }[]
                            },
-"record_purchase":
-{ Args: { "p": Json }; Returns: string
+"mark_day":
+{ Args: { "p_day": string,"p_employee": string,"p_half_day": boolean,"p_note": string,"p_status": string }; Returns: undefined
                            },
-"record_shift":
-{ Args: { "p": Json,"p_secret"?: string }; Returns: Json
+"record_advance":
+{ Args: { "p_amount_paise": number,"p_day": string,"p_employee": string,"p_mode": string,"p_note": string }; Returns: undefined
                            },
-"record_stock":
-{ Args: { "p": Json }; Returns: number
+"record_checkin":
+{ Args: { "p_accuracy_m": number,"p_device": string,"p_distance_m": number,"p_employee": string }; Returns: Json
                            },
-"register_device":
-{ Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+"record_payout":
+{ Args: { "p_amount_paise": number,"p_day": string,"p_employee": string,"p_for_month": string,"p_mode": string,"p_note": string }; Returns: undefined
+                           },
+"redeem_join_code":
+{ Args: { "p_code": string,"p_device_secret": string,"p_label": string,"p_pin": string,"p_user_id": string }; Returns: Json
+                           },
+"remove_holiday":
+{ Args: { "p_holiday": string }; Returns: undefined
+                           },
+"reset_pin":
+{ Args: { "p_employee": string }; Returns: Json
                            },
 "revoke_device":
-{ Args: { "p_device_id": string }; Returns: undefined
+{ Args: { "p_employee": string }; Returns: undefined
                            },
-"sales_report":
-{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+"save_rules":
+{ Args: { "p_closes": string,"p_effective_from": string,"p_free_lates": number,"p_grace_min": number,"p_lat": number,"p_late_fine_every": boolean,"p_late_fine_paise": number,"p_lng": number,"p_max_accuracy_m": number,"p_opens": string,"p_radius_m": number,"p_shop": string,"p_weekly_off": (number)[] }; Returns: undefined
                            },
-"sales_summary":
-{ Args: { "p_day": string,"p_org": string,"p_outlet"?: string }; Returns: Json
+"set_employee_active":
+{ Args: { "p_active": boolean,"p_employee": string }; Returns: undefined
                            },
-"save_item":
-{ Args: { "p": Json }; Returns: string
+"setup_client":
+{ Args: { "p_admins"?: Json,"p_business": string,"p_closes": string,"p_customer_id": string,"p_free_lates"?: number,"p_grace_min"?: number,"p_lat": number,"p_late_fine_every"?: boolean,"p_late_fine_paise"?: number,"p_lng": number,"p_max_accuracy_m"?: number,"p_opens": string,"p_owner_email": string,"p_owner_name": string,"p_owner_password"?: string,"p_radius_m"?: number,"p_shop": string,"p_weekly_off"?: (number)[] }; Returns: Json
                            },
-"save_modifier_group":
-{ Args: { "p": Json }; Returns: string
+"update_employee":
+{ Args: { "p_employee": string,"p_join_date": string,"p_monthly_paise": number,"p_name": string,"p_phone": string,"p_salary_from"?: string }; Returns: undefined
                            },
-"set_staff_pin":
-{ Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
-                           },
-"transfer_stock":
-{ Args: { "p": Json }; Returns: string
-                           },
-"update_staff":
-{ Args: { "p": Json }; Returns: undefined
-                           },
-"upsert_order":
-{ Args: { "p": Json,"p_secret"?: string }; Returns: Json
-                           },
-"verify_staff_pin":
-{ Args: { "p_device_id": string,"p_membership_id": string,"p_pin": string,"p_secret": string }; Returns: Json
-                           },
-"void_order":
-{ Args: { "p": Json,"p_secret"?: string }; Returns: Json
+"verify_device_pin":
+{ Args: { "p_device_id": string,"p_device_secret": string,"p_pin": string }; Returns: Json
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"cashier"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"
+            "day_kind": "present"|"late"|"absent"|"leave"|"paid_leave","org_role": "owner"|"admin"|"employee","pay_mode": "cash"|"upi"|"bank"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1309,7 +541,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["owner", "manager", "cashier", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due"]
+            "day_kind": ["present", "late", "absent", "leave", "paid_leave"],"org_role": ["owner", "admin", "employee"],"pay_mode": ["cash", "upi", "bank"]
           }
         }
 } as const

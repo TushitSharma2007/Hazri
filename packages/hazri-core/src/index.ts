@@ -20,3 +20,4 @@ export {
   type MonthPay,
   type MonthPayInput,
 } from './pay.ts';
+export { monthCalendar, rulesOn, type CalendarDay, type RulesRow } from './calendar.ts';

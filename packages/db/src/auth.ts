@@ -1,0 +1,197 @@
+// Sign-in: owners/admins with email + password (any device); employees with their bound phone.
+import { FunctionsFetchError } from '@supabase/supabase-js';
+import { friendly, type Db } from './client.ts';
+import {
+  CheckInResponse,
+  JoinResponse,
+  PinResponse,
+  type Failure,
+} from './contracts.ts';
+
+export type Role = 'owner' | 'admin' | 'employee';
+
+export interface Me {
+  userId: string;
+  name: string;
+  role: Role;
+  orgId: string;
+  orgName: string;
+  customerId: string;
+  shopId: string;
+  shopName: string;
+  employeeId?: string;
+  joinDate?: string;
+}
+
+export async function signInWithPassword(
+  db: Db,
+  email: string,
+  password: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    message:
+      error.code === 'invalid_credentials'
+        ? 'That email and password don’t match.'
+        : 'Couldn’t sign in. Check your connection and try again.',
+  };
+}
+
+export async function signOut(db: Db): Promise<void> {
+  await db.auth.signOut({ scope: 'local' });
+}
+
+export async function setOwnPassword(db: Db, password: string): Promise<void> {
+  const { error } = await db.auth.updateUser({ password });
+  if (error) throw friendly(error);
+}
+
+export async function hasSession(db: Db): Promise<boolean> {
+  const { data } = await db.auth.getSession();
+  return data.session !== null;
+}
+
+/** Who is signed in, in which business, with which role. Null when signed out. */
+export async function getMe(db: Db): Promise<Me | null> {
+  const { data: session } = await db.auth.getSession();
+  const user = session.session?.user;
+  if (!user) return null;
+
+  const { data: memberships, error } = await db
+    .from('memberships')
+    .select('org_id, role, orgs(name, customer_id)')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .limit(1);
+  if (error) throw friendly(error);
+  const m = memberships[0];
+  if (!m?.orgs) return null;
+
+  const [{ data: shops }, { data: profile }, { data: employees }] = await Promise.all([
+    db.from('shops').select('id, name').eq('org_id', m.org_id).order('created_at').limit(1),
+    db.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+    db.from('employees').select('id, name, join_date').eq('user_id', user.id).limit(1),
+  ]);
+  const shop = shops?.[0];
+  if (!shop) return null;
+  const employee = employees?.[0];
+
+  return {
+    userId: user.id,
+    name: employee?.name ?? profile?.full_name ?? user.email ?? '',
+    role: m.role,
+    orgId: m.org_id,
+    orgName: m.orgs.name,
+    customerId: m.orgs.customer_id,
+    shopId: shop.id,
+    shopName: shop.name,
+    ...(employee ? { employeeId: employee.id, joinDate: employee.join_date } : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The bound phone. Its id and secret live only in this browser's storage.
+// ---------------------------------------------------------------------------------------------
+
+const DEVICE_KEY = 'hazri.device';
+
+export interface DeviceCredentials {
+  deviceId: string;
+  deviceSecret: string;
+}
+
+export function loadDevice(): DeviceCredentials | null {
+  try {
+    const raw = localStorage.getItem(DEVICE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DeviceCredentials>;
+    return parsed.deviceId && parsed.deviceSecret
+      ? { deviceId: parsed.deviceId, deviceSecret: parsed.deviceSecret }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetDevice(): void {
+  localStorage.removeItem(DEVICE_KEY);
+}
+
+const offline: Failure = {
+  ok: false,
+  reason: 'offline',
+  message: 'No internet. Check your connection and try again.',
+};
+
+async function invoke(db: Db, name: string, body: Record<string, unknown>): Promise<unknown> {
+  const { data, error } = await db.functions.invoke<unknown>(name, { body });
+  if (error) {
+    if (error instanceof FunctionsFetchError) return offline;
+    return { ok: false, reason: 'server', message: 'Server problem. Try again in a minute.' };
+  }
+  return data;
+}
+
+function deviceLabel(): string {
+  const ua = navigator.userAgent;
+  const model = /Android [^;)]*;\s*([^;)]+)/.exec(ua)?.[1];
+  return (model ?? (/iPhone/.test(ua) ? 'iPhone' : 'Phone')).slice(0, 120);
+}
+
+/** Join code + new PIN → this phone becomes the bound device and is signed in. */
+export async function joinWithCode(
+  db: Db,
+  code: string,
+  pin: string,
+): Promise<{ ok: true } | Failure> {
+  const raw = await invoke(db, 'join', { code: code.replace(/\s/g, ''), pin, label: deviceLabel() });
+  const parsed = JoinResponse.safeParse(raw);
+  if (!parsed.success) return (raw as Failure | undefined)?.ok === false ? (raw as Failure) : offline;
+  const result = parsed.data;
+  if (!result.ok) return result;
+  localStorage.setItem(
+    DEVICE_KEY,
+    JSON.stringify({ deviceId: result.deviceId, deviceSecret: result.deviceSecret }),
+  );
+  const { error } = await db.auth.setSession({
+    access_token: result.accessToken,
+    refresh_token: result.refreshToken,
+  });
+  if (error) return { ok: false, reason: 'session', message: 'Could not sign in. Try again.' };
+  return { ok: true };
+}
+
+/** Sign back in on the bound phone with the PIN. */
+export async function pinSignIn(db: Db, pin: string): Promise<{ ok: true } | Failure> {
+  const device = loadDevice();
+  if (!device) return { ok: false, reason: 'device', message: 'This phone is not registered.' };
+  const raw = await invoke(db, 'auth-pin', { ...device, pin });
+  const parsed = PinResponse.safeParse(raw);
+  if (!parsed.success) return offline;
+  const result = parsed.data;
+  if (!result.ok) {
+    if (result.reason === 'device') forgetDevice();
+    return result;
+  }
+  const { error } = await db.auth.setSession({
+    access_token: result.accessToken,
+    refresh_token: result.refreshToken,
+  });
+  if (error) return { ok: false, reason: 'session', message: 'Could not sign in. Try again.' };
+  return { ok: true };
+}
+
+export async function checkIn(
+  db: Db,
+  input: { pin: string; lat: number; lng: number; accuracy: number },
+): Promise<CheckInResponse> {
+  const device = loadDevice();
+  if (!device) return { ok: false, reason: 'device', message: 'This phone is not registered.' };
+  const raw = await invoke(db, 'check-in', { ...device, ...input });
+  const parsed = CheckInResponse.safeParse(raw);
+  if (!parsed.success) return offline;
+  if (!parsed.data.ok && parsed.data.reason === 'device') forgetDevice();
+  return parsed.data;
+}

@@ -1,0 +1,1 @@
+-- No demo data: clients are created with scripts/setup-client.sql.
