@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./admin": "./src/admin.ts",
+    "./hq": "./src/hq.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

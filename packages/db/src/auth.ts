@@ -197,3 +197,22 @@ export async function checkIn(
   if (!parsed.data.ok && parsed.data.reason === 'device') forgetDevice();
   return parsed.data;
 }
+
+/** Opens a set-up link from Hazri HQ: spends the one-time code and signs the person in. */
+export async function verifySetupLink(
+  db: Db,
+  tokenHash: string,
+  type: 'invite' | 'magiclink',
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const { data, error } = await db.auth.verifyOtp({ token_hash: tokenHash, type });
+  if (error || !data.session) {
+    const used = /expired|invalid/i.test(error?.message ?? '');
+    return {
+      ok: false,
+      reason: used
+        ? 'This link was already used, or it has expired.'
+        : 'Couldn’t open this link. Check your internet and try again.',
+    };
+  }
+  return { ok: true };
+}

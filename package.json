@@ -19,7 +19,9 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local --schema public > packages/types/db.ts",
-    "deploy:app": "pnpm --filter @repo/hazri build && wrangler deploy"
+    "deploy:app": "pnpm --filter @repo/hazri build && wrangler deploy",
+    "hq": "pnpm --filter @repo/hq start",
+    "hq:local": "pnpm --filter @repo/hq local"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

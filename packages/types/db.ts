@@ -257,14 +257,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "created_at": string,"customer_id": string,"id": string,"modules": (string)[],"name": string
+                    "city": string | null,"created_at": string,"customer_id": string,"employee_limit": number,"grace_days": number,"id": string,"modules": (string)[],"name": string,"owner_mobile": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"customer_id": string,"id"?: string,"modules"?: (string)[],"name": string
+                    "city"?: string | null,"created_at"?: string,"customer_id": string,"employee_limit"?: number,"grace_days"?: number,"id"?: string,"modules"?: (string)[],"name": string,"owner_mobile"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string,"id"?: string,"modules"?: (string)[],"name"?: string
+                    "city"?: string | null,"created_at"?: string,"customer_id"?: string,"employee_limit"?: number,"grace_days"?: number,"id"?: string,"modules"?: (string)[],"name"?: string,"owner_mobile"?: string | null
                   }
                   Relationships: [
                     
@@ -349,6 +349,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"subscription_periods": {
+                  Row: {
+                    "amount_paise": number,"created_at": string,"ends_on": string,"id": string,"note": string | null,"org_id": string,"paid_on": string | null,"reference": string | null,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise"?: number,"created_at"?: string,"ends_on": string,"id"?: string,"note"?: string | null,"org_id": string,"paid_on"?: string | null,"reference"?: string | null,"starts_on": string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"created_at"?: string,"ends_on"?: string,"id"?: string,"note"?: string | null,"org_id"?: string,"paid_on"?: string | null,"reference"?: string | null,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscription_periods_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -376,6 +396,27 @@ isOneToOne: false
 "health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"hq_add_admin":
+{ Args: { "p_email": string,"p_name": string,"p_org": string }; Returns: string
+                           },
+"hq_client":
+{ Args: { "p_org": string }; Returns: Json
+                           },
+"hq_delete_period":
+{ Args: { "p_id": string,"p_org": string }; Returns: undefined
+                           },
+"hq_list_clients":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hq_next_customer_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"hq_save_period":
+{ Args: { "p": Json }; Returns: string
+                           },
+"hq_update_client":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "join_code_lookup":
 { Args: { "p_code": string }; Returns: Json
                            },
@@ -386,6 +427,9 @@ isOneToOne: false
                            },
 "mark_day":
 { Args: { "p_day": string,"p_employee": string,"p_half_day": boolean,"p_note": string,"p_status": string }; Returns: undefined
+                           },
+"my_subscription":
+{ Args: { "p_org": string }; Returns: Json
                            },
 "record_advance":
 { Args: { "p_amount_paise": number,"p_day": string,"p_employee": string,"p_mode": string,"p_note": string }; Returns: undefined
