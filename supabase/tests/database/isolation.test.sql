@@ -51,21 +51,21 @@ select 'ee000000-0000-0000-0000-0000000000b1', org_id, id, 'Bina', date '2026-01
 from public.shops where name = 'B Main';
 
 insert into public.memberships (org_id, user_id, role)
-select org_id, user_id, 'employee' from public.employees where user_id is not null;
-update public.employees set created_at = timestamptz '2026-01-01 00:00Z';
+select org_id, user_id, 'employee' from public.employees where id::text like 'ee000000%' and user_id is not null;
+update public.employees set created_at = timestamptz '2026-01-01 00:00Z' where id::text like 'ee000000%';
 
 insert into public.employee_salaries (org_id, employee_id, monthly_paise, effective_from)
-select org_id, id, 1500000, date '2000-01-01' from public.employees;
+select org_id, id, 1500000, date '2000-01-01' from public.employees where id::text like 'ee000000%';
 insert into public.checkins (org_id, employee_id, day, in_at, late)
-select org_id, id, date '2026-12-01', timestamptz '2026-12-01 07:00Z', false from public.employees;
+select org_id, id, date '2026-12-01', timestamptz '2026-12-01 07:00Z', false from public.employees where id::text like 'ee000000%';
 insert into public.day_status (org_id, employee_id, day, status)
-select org_id, id, date '2026-12-01', 'present' from public.employees;
+select org_id, id, date '2026-12-01', 'present' from public.employees where id::text like 'ee000000%';
 insert into public.advances (org_id, employee_id, amount_paise, day)
-select org_id, id, 200000, date '2026-12-02' from public.employees;
+select org_id, id, 200000, date '2026-12-02' from public.employees where id::text like 'ee000000%';
 insert into public.payouts (org_id, employee_id, for_month, amount_paise, day)
-select org_id, id, date '2026-11-01', 100000, date '2026-12-01' from public.employees;
+select org_id, id, date '2026-11-01', 100000, date '2026-12-01' from public.employees where id::text like 'ee000000%';
 insert into public.employee_pins (employee_id, org_id, pin_hash)
-select id, org_id, extensions.crypt('1234', extensions.gen_salt('bf')) from public.employees;
+select id, org_id, extensions.crypt('1234', extensions.gen_salt('bf')) from public.employees where id::text like 'ee000000%';
 
 -- RLS is on everywhere -------------------------------------------------------------------------
 select ok(c.relrowsecurity, format('RLS enabled on %s', c.relname))
