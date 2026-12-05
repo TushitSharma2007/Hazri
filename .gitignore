@@ -29,3 +29,6 @@ tools/promo/public/tutorial/*.webm
 
 # Public Supabase URL + publishable key for production builds (no secrets).
 !apps/hazri/.env.production
+
+# Built by scripts/build-apk.sh; served at /Hazri.apk, not committed.
+apps/hazri/public/Hazri.apk

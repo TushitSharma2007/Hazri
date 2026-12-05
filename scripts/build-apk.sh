@@ -21,4 +21,5 @@ MSYS_NO_PATHCONV=1 docker run --rm \
     fi
     /root/.gradle/dist/gradle-8.10.2/bin/gradle assembleRelease --no-daemon -q
     cp app/build/outputs/apk/release/app-release.apk dist/Hazri.apk'
-echo "Built apps/android/dist/Hazri.apk (versionCode $version)"
+cp "$repo/apps/android/dist/Hazri.apk" "$repo/apps/hazri/public/Hazri.apk"
+echo "Built apps/android/dist/Hazri.apk (also copied to apps/hazri/public; run pnpm deploy:app to publish) (versionCode $version)"
