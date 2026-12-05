@@ -151,6 +151,9 @@ export interface LiveRow {
   name: string;
   status: LiveStatus;
   inAt: string | null;
+  outAt: string | null;
+  late: boolean;
+  halfDay: boolean;
 }
 
 export async function liveStatus(db: Db, orgId: string): Promise<LiveRow[]> {
@@ -160,6 +163,9 @@ export async function liveStatus(db: Db, orgId: string): Promise<LiveRow[]> {
     name: r.name,
     status: r.status as LiveStatus,
     inAt: r.in_at,
+    outAt: r.out_at,
+    late: r.late,
+    halfDay: r.half_day,
   }));
 }
 
@@ -373,6 +379,11 @@ export async function correctCheckin(
       p_note: input.note,
     }),
   );
+}
+
+/** Half day from Live: the server checks them out now (server time) and marks today a half day. */
+export async function halfDayCheckout(db: Db, input: { employeeId: string; note: string }): Promise<void> {
+  check(await db.rpc('half_day_checkout', { p_employee: input.employeeId, p_note: input.note }));
 }
 
 export const PAY_MODES = ['cash', 'upi', 'bank'] as const;

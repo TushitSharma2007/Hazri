@@ -393,6 +393,9 @@ isOneToOne: false
 "delete_money_entry":
 { Args: { "p_id": string,"p_kind": string }; Returns: undefined
                            },
+"half_day_checkout":
+{ Args: { "p_employee": string,"p_note": string }; Returns: Json
+                           },
 "health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

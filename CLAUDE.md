@@ -65,4 +65,6 @@ Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). A
 
 | 2026-12-05 | Hazri also ships as an Android APK (Trusted Web Activity, `apps/android`, package `app.hazri.staff`), a thin shell around the live site, like Counter. Built by GitHub Actions to the `apps-latest` release once the repo is on GitHub, or locally in Docker with `bash scripts/build-apk.sh`. Signing key lives outside the repo in C:\Users\<you>\.hazri-signing; its SHA-256 is in apps/hazri/public/.well-known/assetlinks.json | Owner request; same as every other app |
 
+| 2026-12-05 | Half day is given from Live (tap someone who is in): `half_day_checkout` checks them out at server time now and sets `half_day` on today; a late day stays late. Register's Half day switch does the same for someone still in today. Not subscription-locked (fixing attendance) | Owner request: half day was hidden in Register and did not check the person out |
+
 **Still open:** passkeys, APK (TWA), Web Push, selfie/Wi-Fi modules, month lock, payslip PDF, HQ app, subscription lock, instalment advances.

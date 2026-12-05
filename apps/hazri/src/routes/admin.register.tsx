@@ -1,4 +1,4 @@
-import { correctCheckin, employeeCalendar, fetchMonth, markDay, type MonthData } from '@repo/db';
+import { correctCheckin, employeeCalendar, fetchMonth, halfDayCheckout, markDay, todayIst, type MonthData } from '@repo/db';
 import type { CalendarDay } from '@repo/hazri-core';
 import { Button, Input, Segmented, Sheet, SheetContent, Switch, cx, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -143,7 +143,12 @@ function DaySheet({ data, picked, onClose }: { data: MonthData; picked: Picked; 
           />
           {status === 'late' ? <p className="text-sm text-warning">Marked late by check-in time.</p> : null}
           <div className="flex items-center justify-between">
-            <span className="font-medium">Half day (−50%)</span>
+            <span>
+              <span className="block font-medium">Half day (−50%)</span>
+              {checkin && !checkin.out_at && picked.day.date === todayIst() ? (
+                <span className="block text-sm text-ink-3">Also checks them out now</span>
+              ) : null}
+            </span>
             <Switch label="Half day" checked={halfDay} onChange={setHalfDay} />
           </div>
           <Input label="Note (optional)" value={note} onChange={(e) => { setNote(e.target.value); }} />
@@ -159,7 +164,16 @@ function DaySheet({ data, picked, onClose }: { data: MonthData; picked: Picked; 
                 status: (status === 'clear' && halfDay ? 'present' : status),
                 halfDay,
                 note,
-              }).then(() => done('Saved'), fail);
+              })
+                .then(async () => {
+                  // Half day for someone still in the shop today: check them out now too.
+                  if (halfDay && checkin && !checkin.out_at && picked.day.date === todayIst()) {
+                    await halfDayCheckout(db, { employeeId: picked.employeeId, note });
+                    return done('Half day · checked out');
+                  }
+                  return done('Saved');
+                })
+                .catch(fail);
             }}
           >
             Save

@@ -18,7 +18,7 @@ function watch(page, who) {
 const admin = await (await browser.newContext(phone)).newPage();
 watch(admin, 'admin');
 await admin.goto(`${base}/login`);
-await admin.getByLabel('Email').fill('owner@hazri.test');
+await admin.getByLabel('Email').fill(process.env.OWNER_EMAIL ?? 'owner@hazri.test');
 await admin.getByLabel('Password').fill('password123');
 await admin.getByRole('button', { name: 'Sign in' }).click();
 await admin.getByText('in the shop now').waitFor();
@@ -62,6 +62,19 @@ await emp.screenshot({ path: `${out}/7-pay.png` });
 await admin.goto(`${base}/admin/live`);
 await admin.getByText(name).waitFor();
 await admin.screenshot({ path: `${out}/8-live-after.png` });
+
+// Half day from Live: tap the person → check out now → Half day with an out time.
+await admin.getByRole('button', { name: new RegExp(name) }).click();
+await admin.getByLabel('Reason (optional)').fill('Went home sick');
+await admin.screenshot({ path: `${out}/8b-half-day-sheet.png` });
+await admin.getByRole('button', { name: 'Half day · check out now' }).click();
+const row = admin.locator('li', { hasText: name });
+await row.getByText('Half day').waitFor();
+await row.getByText(/· out /).waitFor();
+await admin.screenshot({ path: `${out}/8c-live-half-day.png` });
+await emp.goto(`${base}/today`);
+await emp.getByText('Half day').first().waitFor();
+await emp.screenshot({ path: `${out}/8d-employee-half-day.png` });
 for (const [path, text] of [['/admin/register', 'Tap a day'], ['/admin/staff', 'Quick add staff'], ['/admin/pay', 'Due'], ['/admin/settings', 'Set shop location here']]) {
   await admin.goto(`${base}${path}`);
   await admin.getByText(text).first().waitFor();
