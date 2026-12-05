@@ -63,4 +63,6 @@ Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). A
 | 2026-12-05 | Subscription lock = triggers on staff, salaries, PINs, devices, join codes, shop rules, holidays, advances, payouts. An org with no periods is active. Never locked: check-in, join, PIN sign-in (service role), auto check-out (cron), all reads, Live. Marking days (half day, leave, absent) and correcting check-in times are never locked: the owner can always fix attendance (owner decision, 5 Dec 2026) | Spec §9; a shop is never stuck at the door |
 | 2026-12-05 | Employee limit (default 30) is enforced by a trigger when staff are added or switched back on | HQ setting |
 
+| 2026-12-05 | Hazri also ships as an Android APK (Trusted Web Activity, `apps/android`, package `app.hazri.staff`), a thin shell around the live site, like Counter. Built by GitHub Actions to the `apps-latest` release once the repo is on GitHub, or locally in Docker with `bash scripts/build-apk.sh`. Signing key lives outside the repo in C:\Users\<you>\.hazri-signing; its SHA-256 is in apps/hazri/public/.well-known/assetlinks.json | Owner request; same as every other app |
+
 **Still open:** passkeys, APK (TWA), Web Push, selfie/Wi-Fi modules, month lock, payslip PDF, HQ app, subscription lock, instalment advances.
