@@ -34,6 +34,8 @@ scripts/              setup-client.sql template for new clients
 
 ## Local ports
 
+Live app: https://hazri.acceleron-ai-worker.workers.dev (Cloudflare Worker `hazri`). Live Supabase project: egquexfrowgechrdsncp.
+
 Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). App dev server 5490.
 
 ## Decisions log
