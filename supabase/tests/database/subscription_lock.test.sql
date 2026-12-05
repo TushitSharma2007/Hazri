@@ -91,14 +91,14 @@ select is((public.record_checkin('e8100000-0000-0000-0000-00000000000a', 'e82000
   'true', 'never locked: check-in');
 reset role;
 select pg_temp.login('lock-emp@staff.invalid');
-select is((select count(*) from public.checkins), 1::bigint, 'never locked: employee sees their own check-in');
+select is((select count(*) from public.checkins), 2::bigint, 'never locked: employee sees their own check-ins (today + the corrected one)');
 select is((select count(*) from public.employee_salaries), 1::bigint, 'never locked: employee sees their own pay data');
 reset role;
 update public.checkins set day = day - 1, in_at = in_at - interval '1 day'
-  where employee_id = 'e8100000-0000-0000-0000-00000000000a';
+  where employee_id = 'e8100000-0000-0000-0000-00000000000a' and day = private.today();
 select lives_ok($$select private.close_shop_day((select shop from ids), private.today() - 1)$$,
   'never locked: auto check-out / closing job');
-select ok((select out_at is not null from public.checkins where employee_id = 'e8100000-0000-0000-0000-00000000000a'),
+select ok((select out_at is not null from public.checkins where employee_id = 'e8100000-0000-0000-0000-00000000000a' and day = private.today() - 1),
   'auto check-out still happened');
 
 -- HQ (service role) can always fix data; owners can't call hq_* ---------------------------------
