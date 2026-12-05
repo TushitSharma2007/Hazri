@@ -1,3 +1,4 @@
+-- FALLBACK ONLY: new clients are normally created in Hazri HQ (pnpm hq).
 -- New client set-up (no HQ app yet). Run in the Supabase dashboard → SQL Editor of the LIVE
 -- project. Change the values below for each new client; run once per client.
 -- Passwords typed here are NOT saved in this file: fill them in the SQL editor only, then

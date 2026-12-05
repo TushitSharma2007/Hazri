@@ -59,4 +59,8 @@ Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). A
 | 2026-12-05 | Days before an employee's joining date are not counted for pay (pro-rated base, spec E6) and are never marked Absent | Spec §7.1 |
 | 2026-12-05 | Check-in also allowed on the weekly off / a holiday if someone comes in; it is stored as present, with no late mark | Spec is silent; recording presence is harmless and never reduces pay |
 
+| 2026-12-05 | Hazri HQ (`pnpm hq`, 127.0.0.1:5485 live; `pnpm hq:local`, 5486) copies Counter HQ; secret key only in apps/hq/.env.local; `hq_*` service-role only. New clients get per-person set-up links to `/welcome` (magic-link token, spent on Continue); no passwords typed in HQ | Owner decision; replaces scripts/setup-client.sql (kept as a fallback) |
+| 2026-12-05 | Subscription lock = triggers on staff, salaries, PINs, devices, join codes, shop rules, holidays, advances, payouts. An org with no periods is active. Never locked: check-in, join, PIN sign-in (service role), auto check-out (cron), all reads, Live. Day marking/corrections are not locked (not in either list) | Spec §9; a shop is never stuck at the door |
+| 2026-12-05 | Employee limit (default 30) is enforced by a trigger when staff are added or switched back on | HQ setting |
+
 **Still open:** passkeys, APK (TWA), Web Push, selfie/Wi-Fi modules, month lock, payslip PDF, HQ app, subscription lock, instalment advances.
