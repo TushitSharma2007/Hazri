@@ -8,3 +8,5 @@ onlyBuiltDependencies:
   - supabase
   - workerd
   - sharp
+  - electron
+  - electron-winstaller

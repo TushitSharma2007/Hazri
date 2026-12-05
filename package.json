@@ -21,7 +21,8 @@
     "db:types": "supabase gen types typescript --local --schema public > packages/types/db.ts",
     "deploy:app": "pnpm --filter @repo/hazri build && wrangler deploy",
     "hq": "pnpm --filter @repo/hq start",
-    "hq:local": "pnpm --filter @repo/hq local"
+    "hq:local": "pnpm --filter @repo/hq local",
+    "hq:exe": "pnpm --filter @repo/hq-desktop dist"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

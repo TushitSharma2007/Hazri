@@ -35,7 +35,10 @@ function localStack(): HqConfig {
 export function hqConfig(mode: string, appDir: string): HqConfig {
   if (mode === 'stack') return localStack();
   const env = loadEnv(mode, appDir, 'HQ_');
-  const missing = ['HQ_SUPABASE_URL', 'HQ_SUPABASE_SECRET_KEY', 'HQ_APP_URL'].filter((k) => !env[k]);
+  // The example's placeholder ("sb_secret_...") counts as missing.
+  const missing = ['HQ_SUPABASE_URL', 'HQ_SUPABASE_SECRET_KEY', 'HQ_APP_URL'].filter(
+    (k) => !env[k] || env[k].endsWith('...'),
+  );
   if (missing.length > 0) {
     throw new Error(
       `Hazri HQ: ${missing.join(', ')} missing. Copy apps/hq/.env.example to apps/hq/.env.local and fill it in.`,

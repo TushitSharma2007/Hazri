@@ -1,0 +1,26 @@
+{
+  "name": "@repo/hq-desktop",
+  "productName": "Hazri HQ",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hazri HQ for this PC: starts HQ from the project folder and shows it in a window",
+  "author": "Hazri",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node write-repo-path.cjs && electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.hazri.hq",
+    "productName": "Hazri HQ",
+    "artifactName": "Hazri-HQ-${version}.exe",
+    "files": ["main.cjs", "loading.html", "repo-path.json", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "icon": "build/icon.png" },
+    "portable": { "unicode": false }
+  }
+}

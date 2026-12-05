@@ -41,6 +41,8 @@ export default defineConfig([
     '**/routeTree.gen.ts',
     'packages/types/db.ts',
     'supabase/functions/',
+    // Plain-JavaScript Electron shell; the HQ app it opens is linted.
+    'apps/hq-desktop/',
   ]),
 
   js.configs.recommended,
