@@ -71,11 +71,11 @@ select throws_ok($$select public.record_advance('e8100000-0000-0000-0000-0000000
 select throws_ok($$select public.record_payout('e8100000-0000-0000-0000-00000000000a', current_date, 100, current_date, 'cash', null)$$,
   '42501', null, 'locked: payouts');
 -- NEVER locked for the admin: fixing attendance (owner decision), Live, reading data
-select lives_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', private.today() - 2, 'present', true, 'left early')$$,
+select lives_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', current_date - 2, 'present', true, 'left early')$$,
   'never locked: marking a half day');
-select lives_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', private.today() - 3, 'leave', false, null)$$,
+select lives_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', current_date - 3, 'leave', false, null)$$,
   'never locked: marking leave');
-select lives_ok($$select public.correct_checkin('e8100000-0000-0000-0000-00000000000a', private.today() - 4, '12:40', '21:45', 'forgot phone')$$,
+select lives_ok($$select public.correct_checkin('e8100000-0000-0000-0000-00000000000a', current_date - 4, '12:40', '21:45', 'forgot phone')$$,
   'never locked: correcting a check-in time');
 
 select lives_ok($$select * from public.live_status((select org from ids))$$, 'never locked: admin Live');
