@@ -1,0 +1,76 @@
+// End-to-end smoke test against the LOCAL stack (pnpm db:start + pnpm dev), phone-sized.
+// Owner signs in → quick-adds a person → the person joins with the code on a "phone" at the
+// shop → sets a PIN → checks in → the owner's Live screen shows them. Screenshots to argv[2].
+import { chromium } from '@playwright/test';
+
+const base = 'http://localhost:5490';
+const out = process.argv[2] ?? '.';
+const shop = { latitude: 23.258647, longitude: 77.402467, accuracy: 12 };
+const errors = [];
+const browser = await chromium.launch();
+const phone = { viewport: { width: 360, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
+function watch(page, who) {
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${who}: ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`${who}: ${e.message}`));
+}
+
+const admin = await (await browser.newContext(phone)).newPage();
+watch(admin, 'admin');
+await admin.goto(`${base}/login`);
+await admin.getByLabel('Email').fill('owner@hazri.test');
+await admin.getByLabel('Password').fill('password123');
+await admin.getByRole('button', { name: 'Sign in' }).click();
+await admin.getByText('in the shop now').waitFor();
+const before = await admin.locator('main').innerText();
+await admin.screenshot({ path: `${out}/1-live.png` });
+
+await admin.goto(`${base}/admin/add`);
+const name = `Sita ${Date.now() % 10000}`;
+await admin.getByLabel('Name 1').fill(name);
+await admin.locator('input[placeholder="15000"]').first().fill('12000');
+await admin.locator('input[placeholder="0"]').first().fill('500');
+await admin.getByRole('button', { name: 'Save all' }).click();
+await admin.getByText('Send on WhatsApp').first().waitFor();
+await admin.screenshot({ path: `${out}/2-codes.png` });
+const href = await admin.getByRole('link', { name: 'Send on WhatsApp' }).first().getAttribute('href');
+const code = /code=([A-Z0-9]{8})/.exec(decodeURIComponent(href))[1];
+console.log('code', code);
+
+const ctx = await browser.newContext({ ...phone, geolocation: shop, permissions: ['geolocation'] });
+const emp = await ctx.newPage();
+watch(emp, 'employee');
+await emp.goto(`${base}/join?code=${code}`);
+await emp.screenshot({ path: `${out}/3-join.png` });
+await emp.getByRole('button', { name: 'Next' }).click();
+for (const d of '1234') await emp.getByRole('button', { name: d, exact: true }).click();
+for (const d of '1234') await emp.getByRole('button', { name: d, exact: true }).click();
+await emp.getByText('You’re at the shop').waitFor({ timeout: 20000 });
+await emp.screenshot({ path: `${out}/4-today.png` });
+await emp.getByRole('button', { name: 'Check in' }).click();
+for (const d of '1234') await emp.getByRole('button', { name: d, exact: true }).click();
+await emp.getByText('Checked in at').first().waitFor({ timeout: 20000 });
+await emp.screenshot({ path: `${out}/5-checked-in.png` });
+await emp.goto(`${base}/month`);
+await emp.getByText('Present').first().waitFor();
+await emp.screenshot({ path: `${out}/6-month.png` });
+await emp.goto(`${base}/pay`);
+await emp.getByText('Earned so far').first().waitFor();
+await emp.screenshot({ path: `${out}/7-pay.png` });
+
+// Realtime: the admin's Live screen updates without a reload.
+await admin.goto(`${base}/admin/live`);
+await admin.getByText(name).waitFor();
+await admin.screenshot({ path: `${out}/8-live-after.png` });
+for (const [path, text] of [['/admin/register', 'Tap a day'], ['/admin/staff', 'Quick add staff'], ['/admin/pay', 'Due'], ['/admin/settings', 'Set shop location here']]) {
+  await admin.goto(`${base}${path}`);
+  await admin.getByText(text).first().waitFor();
+  await admin.screenshot({ path: `${out}/9${path.replaceAll('/', '-')}.png`, fullPage: true });
+}
+// Employee cannot open admin screens.
+await emp.goto(`${base}/admin/live`);
+await emp.waitForURL('**/today');
+
+console.log('before:', before.replace(/\s+/g, ' ').slice(0, 80));
+console.log(errors.length ? `CONSOLE ERRORS:\n${errors.join('\n')}` : 'no console errors');
+await browser.close();

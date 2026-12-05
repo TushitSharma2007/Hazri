@@ -7,7 +7,7 @@ function Line({ label, value, tone, strong }: { label: string; value: string; to
   return (
     <div className={cx('flex justify-between gap-3 py-1', strong && 'border-t border-line pt-2 font-semibold')}>
       <span className="text-ink-2">{label}</span>
-      <span className={cx('num text-right', tone === 'danger' && 'text-danger', tone === 'success' && 'text-success')}>{value}</span>
+      <span className={cx('num shrink-0 text-right whitespace-nowrap', tone === 'danger' && 'text-danger', tone === 'success' && 'text-success')}>{value}</span>
     </div>
   );
 }

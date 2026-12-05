@@ -52,6 +52,7 @@ from public.shops where name = 'B Main';
 
 insert into public.memberships (org_id, user_id, role)
 select org_id, user_id, 'employee' from public.employees where user_id is not null;
+update public.employees set created_at = timestamptz '2026-01-01 00:00Z';
 
 insert into public.employee_salaries (org_id, employee_id, monthly_paise, effective_from)
 select org_id, id, 1500000, date '2000-01-01' from public.employees;
@@ -220,6 +221,9 @@ select is((select status::text from public.day_status where employee_id = 'ee000
 select is((select count(*) from public.day_status where employee_id = 'ee000000-0000-0000-0000-00000000000a'
   and day = '2026-11-24'), 0::bigint, 'someone who checked in is not marked absent');
 select private.close_shop_day(id, date '2026-11-29') from public.shops where name = 'A Main';
+select is((select count(*) from public.day_status d join public.employees e on e.id = d.employee_id
+  where e.name in ('Zoya', 'Raju') and d.status = 'absent'), 0::bigint,
+  'people added today are never marked absent for earlier days');
 select is((select count(*) from public.day_status where day = '2026-11-29'), 0::bigint,
   'nobody is absent on the weekly off (Sunday)');
 

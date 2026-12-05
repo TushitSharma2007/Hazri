@@ -759,6 +759,9 @@ begin
     from public.employees e
     where e.shop_id = p_shop and e.is_active and e.join_date <= p_day
       and (e.leave_date is null or e.leave_date >= p_day)
+      -- Only people already in Hazri before that day closed: adding staff on set-up day must
+      -- not mark them absent for the days before.
+      and e.created_at < v_close
       and not exists (select 1 from public.checkins c where c.employee_id = e.id and c.day = p_day)
     on conflict (employee_id, day) do nothing;
   end if;
