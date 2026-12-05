@@ -1,0 +1,54 @@
+// Hazri for Android: a Trusted Web Activity that opens the live Hazri app full-screen in
+// Chrome's engine. Every deploy of the site shows up here without reinstalling. Built and signed
+// by GitHub Actions (.github/workflows/apps.yml), or locally in Docker (scripts/build-apk.sh).
+plugins {
+    id 'com.android.application'
+}
+
+def appUrl = System.getenv('HAZRI_URL') ?: 'https://hazri.acceleron-ai-worker.workers.dev'
+def appHost = new URI(appUrl).host
+
+android {
+    namespace 'app.hazri.staff'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.hazri.staff'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+        manifestPlaceholders = [appUrl: appUrl, appHost: appHost]
+        resValue 'string', 'asset_statements',
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${appHost}\\\"}}]"
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'hazri'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('ANDROID_KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

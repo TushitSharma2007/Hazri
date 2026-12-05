@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.hazri.staff",
+      "sha256_cert_fingerprints": ["E7:F6:B8:C3:64:AE:DF:90:47:E9:FA:04:3E:56:92:72:E2:7B:9A:91:B8:3C:CD:34:34:88:10:48:E6:79:92:A3"]
+    }
+  }
+]
