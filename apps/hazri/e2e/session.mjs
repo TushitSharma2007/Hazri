@@ -8,7 +8,8 @@ const base = 'http://localhost:5490';
 const out = process.argv[2] ?? '.';
 const email = process.env.OWNER_EMAIL ?? 'owner@hazri.test';
 const browser = await chromium.launch();
-const page = await (await browser.newContext({ viewport: { width: 360, height: 760 } })).newPage();
+const context = await browser.newContext({ viewport: { width: 360, height: 760 } });
+let page = await context.newPage();
 const fail = (m) => { console.error('FAIL:', m); process.exitCode = 1; };
 
 await page.goto(`${base}/login`);
@@ -50,6 +51,19 @@ await expire();
 await page.goto(`${base}/`);
 await page.getByText('in the shop now').waitFor({ timeout: 20_000 });
 console.log('silent renewal ok');
+
+// 3b. Swiped away from Recents (the page is closed), reopened hours later from the icon.
+await expire();
+await page.close();
+page = await context.newPage();
+await page.goto(`${base}/`);
+await page.getByText('in the shop now').waitFor({ timeout: 30_000 });
+console.log('closed and reopened later: still signed in');
+
+// 3c. The phone reopens on the sign-in page (restored tab): goes straight into the app.
+await page.goto(`${base}/login`);
+await page.getByText('in the shop now').waitFor({ timeout: 30_000 });
+console.log('sign-in page while signed in → Live');
 
 // 4. A session that is really gone still goes to sign in, with the email remembered.
 await expire({ refresh_token: 'not-a-real-token' });

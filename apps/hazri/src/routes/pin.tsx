@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Plain } from '../components/AppShell.tsx';
 import { PinPad } from '../components/PinPad.tsx';
 import { db } from '../lib/db.ts';
+import { useMe } from '../lib/me.ts';
 
 // Signing back in on the bound phone, when the saved session has ended.
 export const Route = createFileRoute('/pin')({ component: Pin });
@@ -16,6 +17,8 @@ function Pin() {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const me = useMe();
+  if (me.data || me.isError) return <Navigate to="/" replace />;
   if (!loadDevice()) return <Navigate to="/login" replace />;
 
   return (

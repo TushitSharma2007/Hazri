@@ -1,10 +1,11 @@
 import { signInWithPassword } from '@repo/db';
 import { Button, Input } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Card, Plain } from '../components/AppShell.tsx';
 import { db } from '../lib/db.ts';
+import { useMe } from '../lib/me.ts';
 
 export const Route = createFileRoute('/login')({ component: Login });
 
@@ -18,6 +19,9 @@ function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // Already signed in (the phone reopened on this page): go straight into the app.
+  const me = useMe();
+  if (me.data || me.isError) return <Navigate to="/" replace />;
 
   return (
     <Plain>
