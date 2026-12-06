@@ -2,7 +2,7 @@ import { correctCheckin, employeeCalendar, fetchMonth, halfDayCheckout, markDay,
 import type { CalendarDay } from '@repo/hazri-core';
 import { Button, Input, Segmented, Sheet, SheetContent, Switch, cx, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { AppShell } from '../components/AppShell.tsx';
 import { dayLook } from '../components/dayStyle.ts';
@@ -39,6 +39,12 @@ function Register() {
 
   return (
     <div className="flex flex-col gap-3">
+      <Link
+        to="/admin/day"
+        className="flex min-h-12 items-center justify-center rounded-md border border-line bg-surface px-4 font-semibold active:bg-sunken"
+      >
+        Audit a day: mark who did not come
+      </Link>
       <MonthNav {...nav} />
       {!month.data ? (
         <p className="p-4 text-ink-2">Loading…</p>
@@ -83,7 +89,7 @@ function Register() {
             </table>
           </div>
           <p className="px-1 text-sm text-ink-2">
-            P present · L late · ½ half day · A absent · Lv leave · PL paid leave · H holiday. Tap a day to change it.
+            P present · L late · ½ half day · A absent · Lv leave · PL paid leave · H holiday. Blank = no record, paid as present. Tap a day to change it.
           </p>
           {picked ? <DaySheet data={month.data} picked={picked} onClose={() => { setPicked(undefined); }} /> : null}
         </>

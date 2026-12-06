@@ -75,6 +75,23 @@ await admin.screenshot({ path: `${out}/8c-live-half-day.png` });
 await emp.goto(`${base}/today`);
 await emp.getByText('Half day').first().waitFor();
 await emp.screenshot({ path: `${out}/8d-employee-half-day.png` });
+
+// Audit a day: yesterday has no record (paid as present) → mark absent → Register shows A.
+const yesterday = new Date(Date.now() + 5.5 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+if (yesterday.slice(0, 7) === new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 7)) {
+  await admin.goto(`${base}/admin/register`);
+  await admin.getByRole('link', { name: 'Audit a day: mark who did not come' }).click();
+  const person = admin.getByRole('switch', { name: new RegExp(name) });
+  await person.getByText('No record · paid as present').waitFor();
+  await person.click();
+  await person.getByText('Absent').waitFor();
+  await admin.screenshot({ path: `${out}/8e-audit-day.png`, fullPage: true });
+  await admin.getByRole('button', { name: 'Save 1 change' }).click();
+  await admin.getByRole('button', { name: 'No changes' }).waitFor();
+  await admin.goto(`${base}/admin/register`);
+  await admin.getByRole('button', { name: new RegExp(`${name} .*: Absent`) }).waitFor();
+  await admin.screenshot({ path: `${out}/8f-register-absent.png`, fullPage: true });
+}
 for (const [path, text] of [['/admin/register', 'Tap a day'], ['/admin/staff', 'Quick add staff'], ['/admin/pay', 'Due'], ['/admin/settings', 'Set shop location here']]) {
   await admin.goto(`${base}${path}`);
   await admin.getByText(text).first().waitFor();

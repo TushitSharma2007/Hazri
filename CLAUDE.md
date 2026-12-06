@@ -67,4 +67,6 @@ Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). A
 
 | 2026-12-05 | Half day is given from Live (tap someone who is in): `half_day_checkout` checks them out at server time now and sets `half_day` on today; a late day stays late. Register's Half day switch does the same for someone still in today. Not subscription-locked (fixing attendance) | Owner request: half day was hidden in Register and did not check the person out |
 
+| 2026-12-06 | Audit a day (`/admin/day`, linked from Register): admin picks any past day and taps who did not come; saves through `mark_day` (one audited call per change). Un-marking returns the day to its check-in (present/late) or to no record. Weekly offs, holidays and days before joining can't be marked there. Days with no record stay paid as present | Owner request: Hazri was set up on 5 Dec, so 1-4 Dec have no records and everyone was paid as present |
+
 **Still open:** passkeys, APK (TWA), Web Push, selfie/Wi-Fi modules, month lock, payslip PDF, HQ app, subscription lock, instalment advances.

@@ -18,6 +18,7 @@ import { Route as PinRouteImport } from './routes/pin'
 import { Route as TodayRouteImport } from './routes/today'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AdminAddRouteImport } from './routes/admin.add'
+import { Route as AdminDayRouteImport } from './routes/admin.day'
 import { Route as AdminLiveRouteImport } from './routes/admin.live'
 import { Route as AdminPayRouteImport } from './routes/admin.pay'
 import { Route as AdminRegisterRouteImport } from './routes/admin.register'
@@ -69,6 +70,11 @@ const AdminAddRoute = AdminAddRouteImport.update({
   path: '/admin/add',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminDayRoute = AdminDayRouteImport.update({
+  id: '/admin/day',
+  path: '/admin/day',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLiveRoute = AdminLiveRouteImport.update({
   id: '/admin/live',
   path: '/admin/live',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/today': typeof TodayRoute
   '/welcome': typeof WelcomeRoute
   '/admin/add': typeof AdminAddRoute
+  '/admin/day': typeof AdminDayRoute
   '/admin/live': typeof AdminLiveRoute
   '/admin/pay': typeof AdminPayRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/today': typeof TodayRoute
   '/welcome': typeof WelcomeRoute
   '/admin/add': typeof AdminAddRoute
+  '/admin/day': typeof AdminDayRoute
   '/admin/live': typeof AdminLiveRoute
   '/admin/pay': typeof AdminPayRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/today': typeof TodayRoute
   '/welcome': typeof WelcomeRoute
   '/admin/add': typeof AdminAddRoute
+  '/admin/day': typeof AdminDayRoute
   '/admin/live': typeof AdminLiveRoute
   '/admin/pay': typeof AdminPayRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/welcome'
     | '/admin/add'
+    | '/admin/day'
     | '/admin/live'
     | '/admin/pay'
     | '/admin/register'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/welcome'
     | '/admin/add'
+    | '/admin/day'
     | '/admin/live'
     | '/admin/pay'
     | '/admin/register'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/welcome'
     | '/admin/add'
+    | '/admin/day'
     | '/admin/live'
     | '/admin/pay'
     | '/admin/register'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   TodayRoute: typeof TodayRoute
   WelcomeRoute: typeof WelcomeRoute
   AdminAddRoute: typeof AdminAddRoute
+  AdminDayRoute: typeof AdminDayRoute
   AdminLiveRoute: typeof AdminLiveRoute
   AdminPayRoute: typeof AdminPayRoute
   AdminRegisterRoute: typeof AdminRegisterRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAddRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/day': {
+      id: '/admin/day'
+      path: '/admin/day'
+      fullPath: '/admin/day'
+      preLoaderRoute: typeof AdminDayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/live': {
       id: '/admin/live'
       path: '/admin/live'
@@ -325,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   TodayRoute: TodayRoute,
   WelcomeRoute: WelcomeRoute,
   AdminAddRoute: AdminAddRoute,
+  AdminDayRoute: AdminDayRoute,
   AdminLiveRoute: AdminLiveRoute,
   AdminPayRoute: AdminPayRoute,
   AdminRegisterRoute: AdminRegisterRoute,
