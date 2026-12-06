@@ -20,6 +20,11 @@ declare module '@tanstack/react-router' {
 
 listenForInstall();
 registerSW({ immediate: true });
+// Ask the browser to never clear this app's storage (the sign-in and the bound phone live there)
+// when the phone runs low on space. Installed apps are usually granted this without a prompt.
+if ('storage' in navigator && 'persist' in navigator.storage) {
+  void navigator.storage.persisted().then((done) => (done ? true : navigator.storage.persist()));
+}
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing from index.html');

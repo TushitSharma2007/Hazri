@@ -8,10 +8,13 @@ import { db } from '../lib/db.ts';
 
 export const Route = createFileRoute('/login')({ component: Login });
 
+const LAST_EMAIL = 'hazri.lastEmail';
+
 function Login() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [email, setEmail] = useState('');
+  // Remembered from the last sign-in on this phone, so signing in again is just the password.
+  const [email, setEmail] = useState(() => localStorage.getItem(LAST_EMAIL) ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -38,6 +41,7 @@ function Login() {
               setError(result.message);
               return;
             }
+            localStorage.setItem(LAST_EMAIL, email.trim());
             await queryClient.invalidateQueries({ queryKey: ['me'] });
             void navigate({ to: '/' });
           });
@@ -46,7 +50,7 @@ function Login() {
         <h2 className="font-display text-xl font-semibold">Owner or admin sign in</h2>
         <Input label="Email" type="email" autoComplete="email" required value={email}
           onChange={(e) => { setEmail(e.target.value); }} />
-        <Input label="Password" type="password" autoComplete="current-password" required
+        <Input label="Password" type="password" autoComplete="current-password" required autoFocus={!!email}
           value={password} error={error} onChange={(e) => { setPassword(e.target.value); }} />
         <Button type="submit" variant="primary" size="lg" busy={busy}>
           Sign in

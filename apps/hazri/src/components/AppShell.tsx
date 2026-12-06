@@ -48,8 +48,8 @@ export function AppShell({
   if (me.isError) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-canvas p-6 text-center">
-        <p className="text-ink-2">Could not load. Check your internet.</p>
-        <button className="font-medium text-accent underline" onClick={() => void me.refetch()}>
+        <p className="text-ink-2">Could not connect. Check your internet. You are still signed in.</p>
+        <button className="min-h-12 px-4 font-medium text-accent underline" onClick={() => void me.refetch()}>
           Try again
         </button>
       </div>

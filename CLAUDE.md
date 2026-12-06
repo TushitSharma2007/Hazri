@@ -69,4 +69,6 @@ Supabase API 56321, DB 56322, Studio 56323 (another local project uses 553xx). A
 
 | 2026-12-06 | Audit a day (`/admin/day`, linked from Register): admin picks any past day and taps who did not come; saves through `mark_day` (one audited call per change). Un-marking returns the day to its check-in (present/late) or to no record. Weekly offs, holidays and days before joining can't be marked there. Days with no record stay paid as present | Owner request: Hazri was set up on 5 Dec, so 1-4 Dec have no records and everyone was paid as present |
 
+| 2026-12-06 | Staying signed in: a failed session renewal caused by the network or a server error is never treated as signed out (`getMe` throws, the app shows "still signed in" and retries every 10 s); only a rejected refresh token ends a session. The app asks for persistent storage, and the sign-in screen remembers the last email. Server sessions never expire (no timebox, no inactivity timeout) | Owner report: admins were sent to the sign-in screen after not opening the app for a while |
+
 **Still open:** passkeys, APK (TWA), Web Push, selfie/Wi-Fi modules, month lock, payslip PDF, HQ app, subscription lock, instalment advances.

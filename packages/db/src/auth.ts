@@ -1,6 +1,6 @@
 // Sign-in: owners/admins with email + password (any device); employees with their bound phone.
-import { FunctionsFetchError } from '@supabase/supabase-js';
-import { friendly, type Db } from './client.ts';
+import { FunctionsFetchError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { FriendlyError, friendly, type Db } from './client.ts';
 import {
   CheckInResponse,
   JoinResponse,
@@ -39,6 +39,13 @@ export async function signInWithPassword(
   };
 }
 
+/** A failed session renewal that does not mean signed out: network, timeout, server error. */
+function isTemporary(error: unknown): boolean {
+  if (isAuthRetryableFetchError(error)) return true;
+  if (isAuthApiError(error)) return error.status === 0 || error.status === 429 || error.status >= 500;
+  return error instanceof Error && /fetch|network|timeout|load failed/i.test(error.message);
+}
+
 export async function signOut(db: Db): Promise<void> {
   await db.auth.signOut({ scope: 'local' });
 }
@@ -53,9 +60,18 @@ export async function hasSession(db: Db): Promise<boolean> {
   return data.session !== null;
 }
 
-/** Who is signed in, in which business, with which role. Null when signed out. */
+/**
+ * Who is signed in, in which business, with which role. Null only when really signed out.
+ * Opening the app after a while means the 1-hour access token has expired and must be renewed.
+ * If renewing fails because of the network (phone just woke, weak signal) or a server hiccup,
+ * the saved session is still good: throw, so the screen says "try again" and retries by itself,
+ * instead of sending the person to sign in.
+ */
 export async function getMe(db: Db): Promise<Me | null> {
-  const { data: session } = await db.auth.getSession();
+  const { data: session, error: sessionError } = await db.auth.getSession();
+  if (sessionError && isTemporary(sessionError)) {
+    throw new FriendlyError('No internet. Check your connection and try again.');
+  }
   const user = session.session?.user;
   if (!user) return null;
 
