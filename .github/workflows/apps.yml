@@ -2,7 +2,7 @@ name: Apps (Hazri.apk)
 
 # Rebuilds the Android app on every push to main and puts it on one release page:
 # https://github.com/<owner>/<repo>/releases/tag/apps-latest
-# It is a thin shell around the live Hazri site, so day-to-day changes reach installed phones
+# It shows the live Hazri site in its own window, so day-to-day changes reach installed phones
 # without reinstalling; a new download is only needed when the shell itself changes.
 #
 # Repo secrets for a signed APK (keep the same key forever, or installed copies can't update):
@@ -47,8 +47,9 @@ jobs:
         working-directory: apps/android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          VERSION_CODE: ${{ github.run_number }}
         run: |
+          # Same numbering as scripts/build-apk.sh: Android refuses an update with a lower number.
+          export VERSION_CODE="$(TZ=IST-5:30 date +%y%m%d%H)"
           gradle assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Hazri.apk"
       - uses: softprops/action-gh-release@v2

@@ -4,8 +4,12 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { oldPhones } from './old-phones.postcss.ts';
 
 export default defineConfig({
+  // Built for Chrome 64, tested down to 66 (Android 5 and 6 phones stop at Chrome 95 and 106).
+  build: { target: 'chrome64', cssTarget: 'chrome64' },
+  css: { postcss: { plugins: oldPhones } },
   server: { port: 5490, strictPort: true, host: true },
   plugins: [
     {
@@ -36,7 +40,8 @@ export default defineConfig({
         ],
       },
       includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
-      workbox: { navigateFallback: '/index.html' },
+      // Without the denylist the offline page answers for the app download too.
+      workbox: { navigateFallback: '/index.html', navigateFallbackDenylist: [/\.apk$/, /^\/\.well-known\//] },
     }),
   ],
 });

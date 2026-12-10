@@ -54,7 +54,7 @@ function Join() {
       <h1 className="font-display text-2xl font-semibold">Join your shop</h1>
       {step === 'code' ? (
         <>
-          <InstallCard step="1." />
+          <InstallCard step="1." joining />
           <form
             className="flex flex-col gap-4"
             onSubmit={(e) => {
@@ -87,7 +87,8 @@ function Join() {
         <div className="flex flex-col gap-4">
           <p className="text-center text-md">3. Choose a 4-digit PIN</p>
           <p className="text-center text-sm text-ink-2">You will type it every time you check in.</p>
-          <PinPad value={pin} onChange={setPin} onComplete={() => { setStep('confirm'); }} />
+          {error ? <p className="text-center text-danger">{error}</p> : null}
+          <PinPad value={pin} onChange={setPin} onComplete={() => { setError(undefined); setStep('confirm'); }} />
         </div>
       ) : (
         <div className="flex flex-col gap-4">

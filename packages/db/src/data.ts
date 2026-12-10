@@ -129,11 +129,12 @@ export function whatsappLink(input: { phone: string | null | undefined; name: st
   const text = [
     `Namaste ${input.name}, your ${input.business} attendance app (Hazri):`,
     '',
-    `1. Open this link in Chrome: ${link}`,
-    '2. Tap "Install" / "Add to Home screen".',
+    `1. Download and install the app: ${input.appUrl}/Hazri.apk`,
+    '2. Open Hazri and tap "I have a join code".',
     `3. Enter code ${formatCode(input.code)} and choose a 4-digit PIN.`,
     '',
     'The code works once, for 30 minutes.',
+    `iPhone: open ${link} in Safari instead.`,
   ].join('\n');
   const digits = (input.phone ?? '').replace(/\D/g, '');
   const to = digits.length === 10 ? `91${digits}` : digits;

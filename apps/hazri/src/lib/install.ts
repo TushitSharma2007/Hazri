@@ -1,3 +1,5 @@
+import { inHazriApp } from '@repo/db';
+
 // Chrome on Android fires beforeinstallprompt when the app can be installed. We keep it so the
 // join screen can show a big "Install app" button.
 interface InstallPromptEvent extends Event {
@@ -42,5 +44,5 @@ export async function promptInstall(): Promise<boolean> {
 }
 
 export function isInstalled(): boolean {
-  return window.matchMedia('(display-mode: standalone)').matches;
+  return inHazriApp() || window.matchMedia('(display-mode: standalone)').matches;
 }

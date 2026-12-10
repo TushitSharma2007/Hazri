@@ -1,6 +1,7 @@
 // Sign-in: owners/admins with email + password (any device); employees with their bound phone.
 import { FunctionsFetchError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { FriendlyError, friendly, type Db } from './client.ts';
+import { phoneStorage } from './storage.ts';
 import {
   CheckInResponse,
   JoinResponse,
@@ -120,7 +121,7 @@ export interface DeviceCredentials {
 
 export function loadDevice(): DeviceCredentials | null {
   try {
-    const raw = localStorage.getItem(DEVICE_KEY);
+    const raw = phoneStorage.getItem(DEVICE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<DeviceCredentials>;
     return parsed.deviceId && parsed.deviceSecret
@@ -132,7 +133,7 @@ export function loadDevice(): DeviceCredentials | null {
 }
 
 export function forgetDevice(): void {
-  localStorage.removeItem(DEVICE_KEY);
+  phoneStorage.removeItem(DEVICE_KEY);
 }
 
 const offline: Failure = {
@@ -169,7 +170,7 @@ export async function joinWithCode(
   if (!parsed.success) return (raw as Failure | undefined)?.ok === false ? (raw as Failure) : offline;
   const result = parsed.data;
   if (!result.ok) return result;
-  localStorage.setItem(
+  phoneStorage.setItem(
     DEVICE_KEY,
     JSON.stringify({ deviceId: result.deviceId, deviceSecret: result.deviceSecret }),
   );

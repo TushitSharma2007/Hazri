@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hazri</string>
+    <string name="offline_title">No internet</string>
+    <string name="offline_text">Check your internet. You are still signed in.</string>
+    <string name="try_again">Try again</string>
+    <string name="update_title">One update needed</string>
+    <string name="update_text">This phone\'s web component is too old for Hazri. Tap the button, press Update in Play Store, then open Hazri again.</string>
+    <string name="update_button">Open Play Store</string>
     <color name="espresso">#1F1A17</color>
+    <color name="paper">#F6F1E8</color>
+    <style name="Hazri" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimaryDark">@color/espresso</item>
+        <item name="android:statusBarColor">@color/espresso</item>
+        <item name="android:navigationBarColor">@color/espresso</item>
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
 </resources>

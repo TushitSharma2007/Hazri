@@ -1,4 +1,4 @@
-import { signInWithPassword } from '@repo/db';
+import { phoneStorage, signInWithPassword } from '@repo/db';
 import { Button, Input } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
@@ -15,7 +15,7 @@ function Login() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // Remembered from the last sign-in on this phone, so signing in again is just the password.
-  const [email, setEmail] = useState(() => localStorage.getItem(LAST_EMAIL) ?? '');
+  const [email, setEmail] = useState(() => phoneStorage.getItem(LAST_EMAIL) ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -45,7 +45,7 @@ function Login() {
               setError(result.message);
               return;
             }
-            localStorage.setItem(LAST_EMAIL, email.trim());
+            phoneStorage.setItem(LAST_EMAIL, email.trim());
             await queryClient.invalidateQueries({ queryKey: ['me'] });
             void navigate({ to: '/' });
           });

@@ -5,3 +5,41 @@ html,
 body {
   overscroll-behavior-y: none;
 }
+
+/* Chrome before 84 ignores gap between flex items; main.tsx adds .no-flex-gap there. */
+.no-flex-gap .flex.gap-0\.5,
+.no-flex-gap .inline-flex.gap-0\.5 { --gap: calc(var(--spacing) * 0.5); }
+.no-flex-gap .flex.gap-1,
+.no-flex-gap .inline-flex.gap-1 { --gap: calc(var(--spacing) * 1); }
+.no-flex-gap .flex.gap-1\.5,
+.no-flex-gap .inline-flex.gap-1\.5 { --gap: calc(var(--spacing) * 1.5); }
+.no-flex-gap .flex.gap-2,
+.no-flex-gap .inline-flex.gap-2 { --gap: calc(var(--spacing) * 2); }
+.no-flex-gap .flex.gap-3,
+.no-flex-gap .inline-flex.gap-3 { --gap: calc(var(--spacing) * 3); }
+.no-flex-gap .flex.gap-4,
+.no-flex-gap .inline-flex.gap-4 { --gap: calc(var(--spacing) * 4); }
+.no-flex-gap .flex.gap-5,
+.no-flex-gap .inline-flex.gap-5 { --gap: calc(var(--spacing) * 5); }
+.no-flex-gap .flex.gap-6,
+.no-flex-gap .inline-flex.gap-6 { --gap: calc(var(--spacing) * 6); }
+.no-flex-gap .flex.gap-8,
+.no-flex-gap .inline-flex.gap-8 { --gap: calc(var(--spacing) * 8); }
+.no-flex-gap .flex[class*='gap-']:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex[class*='gap-']:not(.flex-col) > * + * { margin-left: var(--gap, 0); }
+.no-flex-gap .flex-col[class*='gap-'] > * + * { margin-top: var(--gap, 0); }
+/* An icon or dot followed by bare text. */
+.no-flex-gap [class*='gap-']:not(.flex-col):not([aria-label]) > svg:only-child,
+.no-flex-gap [class*='gap-']:not(.flex-col) > span:empty:only-child { margin-right: var(--gap, 0); }
+
+/* color-mix() is Chrome 111. Without it the soft tints in packages/ui/tokens.css became the full
+   colour, so "Late" was brown on brown. These are the same tints, worked out. */
+@supports not (color: color-mix(in lab, red, red)) {
+  :root {
+    --accent-pressed: #1f375e;
+    --accent-soft: #dfe2e8;
+    --success-soft: #e5ebe1;
+    --warning-soft: #f1e7db;
+    --danger-soft: #f7e7e1;
+  }
+}

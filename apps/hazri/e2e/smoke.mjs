@@ -3,7 +3,7 @@
 // shop → sets a PIN → checks in → the owner's Live screen shows them. Screenshots to argv[2].
 import { chromium } from '@playwright/test';
 
-const base = 'http://localhost:5490';
+const base = process.env.BASE_URL ?? 'http://localhost:5490';
 const out = process.argv[2] ?? '.';
 const shop = { latitude: 23.258647, longitude: 77.402467, accuracy: 12 };
 const errors = [];

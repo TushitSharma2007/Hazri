@@ -1,9 +1,9 @@
-import { formatCode, whatsappLink, type JoinCode } from '@repo/db';
+import { copyText, formatCode, whatsappLink, type JoinCode } from '@repo/db';
 import { Button, Icon } from '@repo/ui';
 import { Copy, MessageCircle } from 'lucide-react';
 import { istTime } from '../lib/format.ts';
 
-/** A fresh join code with "Send on WhatsApp" (wa.me link: app URL + code + 3 steps). */
+/** A fresh join code with "Send on WhatsApp" (wa.me link: app download + code + 3 steps). */
 export function CodeCard({ code, name, phone, business }: { code: JoinCode; name: string; phone: string | null | undefined; business: string }) {
   const link = whatsappLink({ phone, name, code: code.code, appUrl: window.location.origin, business });
   return (
@@ -24,7 +24,7 @@ export function CodeCard({ code, name, phone, business }: { code: JoinCode; name
         <Button
           variant="secondary"
           aria-label="Copy link"
-          onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/join?code=${code.code}`)}
+          onClick={() => void copyText(`${window.location.origin}/join?code=${code.code}`)}
         >
           <Icon icon={Copy} size={18} />
         </Button>

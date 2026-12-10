@@ -1,3 +1,4 @@
+import './polyfills.ts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
@@ -17,6 +18,9 @@ declare module '@tanstack/react-router' {
     router: typeof router;
   }
 }
+
+// Chrome 84 brought both this and gaps between flex items; styles.css fills in for older ones.
+if (!('WeakRef' in globalThis)) document.documentElement.classList.add('no-flex-gap');
 
 listenForInstall();
 registerSW({ immediate: true });

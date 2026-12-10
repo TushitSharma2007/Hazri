@@ -6,7 +6,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd -W 2>/dev/null || pwd)"
 keys="${HAZRI_SIGNING_DIR:-$HOME/.hazri-signing}"
 keys="$(cd "$keys" && pwd -W 2>/dev/null || pwd)"
-version="${1:-$(date +%y%m%d%H)}"
+version="${1:-$(TZ=IST-5:30 date +%y%m%d%H)}"
 mkdir -p "$repo/apps/android/dist"
 MSYS_NO_PATHCONV=1 docker run --rm \
   -v "$repo/apps/android:/app" -v "$keys:/keys:ro" -v hazri-gradle-cache:/root/.gradle \

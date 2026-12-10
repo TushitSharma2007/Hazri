@@ -4,7 +4,7 @@
 // Run against the LOCAL stack: OWNER_EMAIL=... node apps/hazri/e2e/session.mjs [screenshot dir]
 import { chromium } from '@playwright/test';
 
-const base = 'http://localhost:5490';
+const base = process.env.BASE_URL ?? 'http://localhost:5490';
 const out = process.argv[2] ?? '.';
 const email = process.env.OWNER_EMAIL ?? 'owner@hazri.test';
 const browser = await chromium.launch();

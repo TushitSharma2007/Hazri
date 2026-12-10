@@ -1,6 +1,7 @@
-// Hazri for Android: a Trusted Web Activity that opens the live Hazri app full-screen in
-// Chrome's engine. Every deploy of the site shows up here without reinstalling. Built and signed
-// by GitHub Actions (.github/workflows/apps.yml), or locally in Docker (scripts/build-apk.sh).
+// Hazri for Android: the live Hazri site in the app's own window (Android 5 and newer). It needs
+// no browser on the phone and keeps the sign-in inside the app. Every deploy of the site shows
+// up here without reinstalling. Built and signed by GitHub Actions (.github/workflows/apps.yml),
+// or locally in Docker (scripts/build-apk.sh).
 plugins {
     id 'com.android.application'
 }
@@ -14,13 +15,19 @@ android {
 
     defaultConfig {
         applicationId 'app.hazri.staff'
-        minSdk 24
+        minSdk 21
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
-        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
-        manifestPlaceholders = [appUrl: appUrl, appHost: appHost]
-        resValue 'string', 'asset_statements',
-            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${appHost}\\\"}}]"
+        versionName "2.0.${System.getenv('VERSION_CODE') ?: '1'}"
+        manifestPlaceholders = [appHost: appHost]
+        buildConfigField 'String', 'APP_URL', "\"${appUrl}\""
+        buildConfigField 'String', 'APP_HOST', "\"${appHost}\""
+        // Lets a test computer look inside the page. Never set for a build that is handed out.
+        resValue 'bool', 'debug_web', System.getenv('HAZRI_DEBUG_WEB') == '1' ? 'true' : 'false'
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
@@ -47,8 +54,4 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-}
-
-dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
 }
