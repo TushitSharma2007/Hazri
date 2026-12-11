@@ -198,8 +198,8 @@ Built exactly like Counter HQ:
 
 ### Subscription lock
 - After the last period + grace days (default 7), the back office locks, **enforced by database triggers**.
-- **Never locks:** employee check-in, auto check-out, employees viewing their own data, admin Live view.
-- **Locks:** staff management, settings, payroll actions, exports, payslips.
+- **Never locks:** employee check-in, auto check-out, employees viewing their own data.
+- **Locks:** everything for owners and admins, attendance changes included. Every admin screen is replaced by "Subscription ended" with the support number (owner decision, 11 Dec 2026).
 
 ---
 

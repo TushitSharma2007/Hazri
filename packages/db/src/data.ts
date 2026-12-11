@@ -15,7 +15,7 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-function check<T>(result: { data: T; error: null } | { data: unknown; error: { message: string; code?: string } }): T {
+function check<T>(result: { data: T; error: null } | { data: unknown; error: { message: string; code?: string; hint?: string | null } }): T {
   if (result.error) throw friendly(result.error);
   return result.data;
 }

@@ -25,7 +25,9 @@ export class FriendlyError extends Error {
 }
 
 /** Turns a database error into a sentence for the screen. */
-export function friendly(error: { message: string; code?: string }): FriendlyError {
+export function friendly(error: { message: string; code?: string; hint?: string | null }): FriendlyError {
+  // The lock's own words say what to do (call support), so they reach the screen.
+  if (error.hint === 'subscription_locked') return new FriendlyError(error.message);
   if (error.code === '42501') return new FriendlyError('You are not allowed to do that.');
   if (error.code === '23505') return new FriendlyError('That already exists.');
   if (/fetch|network/i.test(error.message)) {

@@ -1,5 +1,5 @@
 -- Half day from Live: checks the person out now and marks the day half day. Admins of the same
--- org only; never locked by the subscription.
+-- org only; locked with the subscription, like everything else the admin does.
 begin;
 select no_plan();
 
@@ -38,11 +38,18 @@ select org, 'e9100000-0000-0000-0000-00000000000a', private.today(), now() - int
 insert into public.day_status (org_id, employee_id, day, status)
 select org, 'e9100000-0000-0000-0000-00000000000a', private.today(), 'late' from ids;
 
--- Lock the subscription: half day must still work.
+-- Locked subscription: refused, and nothing changes. Then the owner renews.
 select public.hq_save_period(jsonb_build_object('orgId', (select org from ids),
   'startsOn', current_date - 60, 'endsOn', current_date - 30));
 update public.orgs set grace_days = 0 where customer_id = 'H-8101';
 select is(private.subscription_state((select org from ids)) ->> 'state', 'locked', 'subscription is locked');
+select pg_temp.login('hd-owner@test.local');
+select throws_ok($$select public.half_day_checkout('e9100000-0000-0000-0000-00000000000a', null)$$,
+  '42501', null, 'locked: half day is refused');
+reset role;
+select ok((select out_at is null from public.checkins where employee_id = 'e9100000-0000-0000-0000-00000000000a' and day = private.today()),
+  'a refused half day does not check the person out');
+delete from public.subscription_periods where org_id = (select org from ids);
 
 -- Not allowed: the employee, another org's owner
 select pg_temp.login('hd-x@staff.invalid');
@@ -62,7 +69,7 @@ reset role;
 -- The owner: X is checked out now and marked half day, still late
 select pg_temp.login('hd-owner@test.local');
 select lives_ok($$select public.half_day_checkout('e9100000-0000-0000-0000-00000000000a', 'Went home sick')$$,
-  'owner marks half day even when the subscription is locked');
+  'owner marks half day');
 select throws_ok($$select public.half_day_checkout('e9100000-0000-0000-0000-00000000000b', null)$$,
   'P0001', null, 'not checked in today: refused with a clear message');
 select is((select status from public.live_status((select org from ids))

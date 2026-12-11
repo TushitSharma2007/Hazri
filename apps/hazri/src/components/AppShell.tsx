@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { isAdmin, useMe } from '../lib/me.ts';
+import { SubscriptionEnded } from './SubscriptionEnded.tsx';
 
 interface Tab { to: string; label: string; icon: LucideIcon }
 
@@ -59,6 +60,7 @@ export function AppShell({
   const admin = isAdmin(me.data);
   if (role === 'admin' && !admin) return <Navigate to="/today" />;
   if (role === 'employee' && admin) return <Navigate to="/admin/live" />;
+  if (admin && me.data.subscription?.state === 'locked') return <SubscriptionEnded me={me.data} />;
   const tabs = admin ? adminTabs : employeeTabs;
 
   return (

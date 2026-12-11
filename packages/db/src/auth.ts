@@ -1,6 +1,7 @@
 // Sign-in: owners/admins with email + password (any device); employees with their bound phone.
 import { FunctionsFetchError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { FriendlyError, friendly, type Db } from './client.ts';
+import type { Subscription } from './hq.ts';
 import { phoneStorage } from './storage.ts';
 import {
   CheckInResponse,
@@ -22,6 +23,8 @@ export interface Me {
   shopName: string;
   employeeId?: string;
   joinDate?: string;
+  /** Owners and admins only. */
+  subscription?: Subscription;
 }
 
 export async function signInWithPassword(
@@ -95,6 +98,14 @@ export async function getMe(db: Db): Promise<Me | null> {
   if (!shop) return null;
   const employee = employees?.[0];
 
+  // Employees are never locked, so only owners and admins are asked about.
+  let subscription: Subscription | undefined;
+  if (m.role !== 'employee') {
+    const { data, error: subscriptionError } = await db.rpc('my_subscription', { p_org: m.org_id });
+    if (subscriptionError) throw friendly(subscriptionError);
+    subscription = data as unknown as Subscription;
+  }
+
   return {
     userId: user.id,
     name: employee?.name ?? profile?.full_name ?? user.email ?? '',
@@ -105,6 +116,7 @@ export async function getMe(db: Db): Promise<Me | null> {
     shopId: shop.id,
     shopName: shop.name,
     ...(employee ? { employeeId: employee.id, joinDate: employee.join_date } : {}),
+    ...(subscription ? { subscription } : {}),
   };
 }
 

@@ -1,5 +1,5 @@
--- Subscription lock (HQ). No periods = active. Locked: staff management, settings, payroll.
--- Never locked: check-in, auto check-out, employees reading their own data, admin Live.
+-- Subscription lock (HQ). No periods = active. Locked: every change an admin makes.
+-- Never locked: check-in, auto check-out, employees reading their own data.
 begin;
 select no_plan();
 
@@ -70,16 +70,17 @@ select throws_ok($$select public.record_advance('e8100000-0000-0000-0000-0000000
   '42501', null, 'locked: advances');
 select throws_ok($$select public.record_payout('e8100000-0000-0000-0000-00000000000a', current_date, 100, current_date, 'cash', null)$$,
   '42501', null, 'locked: payouts');
--- NEVER locked for the admin: fixing attendance (owner decision), Live, reading data
-select lives_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', current_date - 2, 'present', true, 'left early')$$,
-  'never locked: marking a half day');
-select lives_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', current_date - 3, 'leave', false, null)$$,
-  'never locked: marking leave');
-select lives_ok($$select public.correct_checkin('e8100000-0000-0000-0000-00000000000a', current_date - 4, '12:40', '21:45', 'forgot phone')$$,
-  'never locked: correcting a check-in time');
+-- Attendance too (owner decision, 11 Dec 2026). The app shows only "Subscription ended".
+select throws_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', current_date - 2, 'present', true, 'left early')$$,
+  '42501', 'Your Hazri subscription has ended. Staff can still check in. Call Hazri support to renew.', 'locked: marking a half day');
+select throws_ok($$select public.mark_day('e8100000-0000-0000-0000-00000000000a', current_date - 3, 'leave', false, null)$$,
+  '42501', null, 'locked: marking leave');
+select throws_ok($$select public.correct_checkin('e8100000-0000-0000-0000-00000000000a', current_date - 4, '12:40', '21:45', 'forgot phone')$$,
+  '42501', null, 'locked: correcting a check-in time');
+select is(public.my_subscription((select org from ids)) ->> 'state', 'locked', 'the app can ask and is told it is locked');
 
-select lives_ok($$select * from public.live_status((select org from ids))$$, 'never locked: admin Live');
-select ok((select count(*) from public.employees) > 0, 'never locked: admin reads staff');
+select lives_ok($$select * from public.live_status((select org from ids))$$, 'reading Live is not refused by the database');
+select ok((select count(*) from public.employees) > 0, 'reading staff is not refused: nothing is lost');
 reset role;
 
 -- NEVER locked: check-in (service role, as the check-in function), employee reads, cron ----------
@@ -91,9 +92,11 @@ select is((public.record_checkin('e8100000-0000-0000-0000-00000000000a', 'e82000
   'true', 'never locked: check-in');
 reset role;
 select pg_temp.login('lock-emp@staff.invalid');
-select is((select count(*) from public.checkins), 2::bigint, 'never locked: employee sees their own check-ins (today + the corrected one)');
+select is((select count(*) from public.checkins), 1::bigint, 'never locked: employee sees their own check-in');
 select is((select count(*) from public.employee_salaries), 1::bigint, 'never locked: employee sees their own pay data');
 reset role;
+-- As the cron job: nobody is signed in
+select set_config('request.jwt.claims', '', true);
 update public.checkins set day = day - 1, in_at = in_at - interval '1 day'
   where employee_id = 'e8100000-0000-0000-0000-00000000000a' and day = private.today();
 select lives_ok($$select private.close_shop_day((select shop from ids), private.today() - 1)$$,

@@ -11,7 +11,10 @@ export function useMe() {
     staleTime: 60_000,
     retry: 1,
     retryDelay: 2000,
-    refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : false),
+    // Admins are asked again every 5 minutes, so a screen left open locks, and unlocks after
+    // renewal, by itself.
+    refetchInterval: (query) =>
+      query.state.status === 'error' ? 10_000 : isAdmin(query.state.data) ? 5 * 60_000 : false,
     refetchOnReconnect: true,
     refetchOnWindowFocus: true,
   });
