@@ -390,6 +390,9 @@ isOneToOne: false
 "create_join_code":
 { Args: { "p_employee": string }; Returns: Json
                            },
+"delete_employee":
+{ Args: { "p_employee": string }; Returns: undefined
+                           },
 "delete_money_entry":
 { Args: { "p_id": string,"p_kind": string }; Returns: undefined
                            },

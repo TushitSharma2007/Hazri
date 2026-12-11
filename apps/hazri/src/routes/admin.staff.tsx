@@ -1,5 +1,6 @@
 import {
   createJoinCode,
+  deleteEmployee,
   listStaff,
   resetPin,
   revokeDevice,
@@ -12,7 +13,7 @@ import {
 import { Button, Icon, Input, Sheet, SheetContent, StatusPill, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ChevronRight, UserPlus } from 'lucide-react';
+import { ChevronDown, ChevronRight, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '../components/AppShell.tsx';
 import { CodeCard } from '../components/CodeCard.tsx';
@@ -34,6 +35,8 @@ function Staff() {
   const staff = useQuery({ queryKey: ['staff', orgId], queryFn: () => listStaff(db, orgId), enabled: !!orgId });
   const [openId, setOpenId] = useState<string>();
   const open = staff.data?.find((s) => s.id === openId);
+  const [showOld, setShowOld] = useState(false);
+  const old = staff.data?.filter((s) => !s.isActive) ?? [];
 
   return (
     <div className="flex flex-col gap-3">
@@ -45,36 +48,114 @@ function Staff() {
       {!staff.data ? (
         <p className="p-4 text-ink-2">Loading…</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-          {staff.data.map((s) => (
-            <li key={s.id}>
+        <>
+          <StaffList rows={staff.data.filter((s) => s.isActive)} onOpen={setOpenId} />
+          {old.length > 0 ? (
+            <>
               <button
-                className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-sunken"
-                onClick={() => { setOpenId(s.id); }}
+                type="button"
+                aria-expanded={showOld}
+                className="flex min-h-12 items-center justify-between px-1 font-medium text-ink-2"
+                onClick={() => { setShowOld(!showOld); }}
               >
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{s.name}</p>
-                  <p className="num text-sm text-ink-2">
-                    {rupees(s.monthlyPaise)}/month{s.phone ? ` · ${s.phone}` : ''}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1">
-                  {!s.isActive ? (
-                    <StatusPill tone="neutral">Off</StatusPill>
-                  ) : s.device ? (
-                    <StatusPill tone="success">Phone set</StatusPill>
-                  ) : (
-                    <StatusPill tone="warning">No phone</StatusPill>
-                  )}
-                  <Icon icon={ChevronRight} size={18} className="text-ink-3" />
-                </div>
+                <span className="num">Old staff ({old.length})</span>
+                <Icon icon={showOld ? ChevronDown : ChevronRight} size={18} />
               </button>
-            </li>
-          ))}
-        </ul>
+              {showOld ? <StaffList rows={old} onOpen={setOpenId} /> : null}
+            </>
+          ) : null}
+        </>
       )}
       {open && me ? <StaffSheet key={open.id} member={open} business={me.orgName} onClose={() => { setOpenId(undefined); }} /> : null}
     </div>
+  );
+}
+
+function StaffList({ rows, onOpen }: { rows: StaffMember[]; onOpen: (id: string) => void }) {
+  if (rows.length === 0) return <p className="p-4 text-ink-2">No staff yet.</p>;
+  return (
+    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      {rows.map((s) => (
+        <li key={s.id}>
+          <button
+            className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left active:bg-sunken"
+            onClick={() => { onOpen(s.id); }}
+          >
+            <div className="min-w-0">
+              <p className="truncate font-medium">{s.name}</p>
+              <p className="num text-sm text-ink-2">
+                {s.isActive
+                  ? `${rupees(s.monthlyPaise)}/month${s.phone ? ` · ${s.phone}` : ''}`
+                  : `Left ${s.leaveDate ? shortDate(s.leaveDate) : ''}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              {!s.isActive ? (
+                <StatusPill tone="neutral">Off</StatusPill>
+              ) : s.device ? (
+                <StatusPill tone="success">Phone set</StatusPill>
+              ) : (
+                <StatusPill tone="warning">No phone</StatusPill>
+              )}
+              <Icon icon={ChevronRight} size={18} className="text-ink-3" />
+            </div>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Two steps on purpose: this cannot be undone and takes the payment history with it. */
+function DeleteForGood({ member, onDeleted }: { member: StaffMember; onDeleted: () => void }) {
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!asking) {
+    return (
+      <Button variant="danger" onClick={() => { setAsking(true); }}>
+        Delete permanently
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger-soft p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setBusy(true);
+        deleteEmployee(db, member.id).then(
+          async () => {
+            toast({ title: `${member.name} deleted`, tone: 'success' });
+            onDeleted();
+            await queryClient.invalidateQueries({ queryKey: ['staff'] });
+            await queryClient.invalidateQueries({ queryKey: ['month'] });
+            await queryClient.invalidateQueries({ queryKey: ['live'] });
+          },
+          (e: unknown) => {
+            setBusy(false);
+            toast({ title: e instanceof Error ? e.message : 'Could not delete', tone: 'danger' });
+          },
+        );
+      }}
+    >
+      <p className="font-semibold">Delete {member.name} for good?</p>
+      <p className="text-sm">
+        This erases their attendance, salary, advances and payments in every month. Old payroll totals will change. It
+        cannot be undone.
+      </p>
+      <Input label="Type DELETE to confirm" autoComplete="off" autoCapitalize="characters" value={typed}
+        onChange={(e) => { setTyped(e.target.value); }} />
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => { setAsking(false); setTyped(''); }}>
+          Keep
+        </Button>
+        <Button type="submit" variant="danger" busy={busy} disabled={typed.trim().toUpperCase() !== 'DELETE'}>
+          Delete
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -129,7 +210,7 @@ function StaffSheet({ member, business, onClose }: { member: StaffMember; busine
             </Button>
             <Button variant="danger" busy={busy}
               onClick={() => {
-                if (member.isActive && !confirm(`Switch off ${member.name}? They can no longer check in.`)) return;
+                if (member.isActive && !confirm(`Switch off ${member.name}? They can no longer check in, and pay stops after today.`)) return;
                 run(() => setEmployeeActive(db, member.id, !member.isActive), member.isActive ? 'Switched off' : 'Switched on');
               }}>
               {member.isActive ? 'Deactivate' : 'Reactivate'}
@@ -157,6 +238,7 @@ function StaffSheet({ member, business, onClose }: { member: StaffMember; busine
               Save changes
             </Button>
           </form>
+          {!member.isActive ? <DeleteForGood member={member} onDeleted={onClose} /> : null}
         </div>
       </SheetContent>
     </Sheet>

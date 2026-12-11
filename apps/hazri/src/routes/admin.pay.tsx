@@ -2,6 +2,7 @@ import {
   deleteMoneyEntry,
   employeePay,
   fetchMonth,
+  payrollStaff,
   PAY_MODES,
   recordAdvance,
   recordPayout,
@@ -41,7 +42,7 @@ function Payroll() {
   });
   const [openId, setOpenId] = useState<string>();
   const data = month.data;
-  const rows = data?.employees.map((e) => ({ e, pay: employeePay(data, e.id) })) ?? [];
+  const rows = data ? payrollStaff(data).map((e) => ({ e, pay: employeePay(data, e.id) })) : [];
   const total = (f: (p: (typeof rows)[number]['pay']) => number) => rows.reduce((s, r) => s + f(r.pay), 0);
   const open = rows.find((r) => r.e.id === openId);
 
@@ -78,6 +79,7 @@ function Payroll() {
                     onClick={() => { setOpenId(e.id); }}>
                     <div className="min-w-0">
                       <p className="truncate font-medium">{e.name}</p>
+                      {e.leave_date ? <p className="num text-xs text-ink-2">Left {shortDate(e.leave_date)}</p> : null}
                       <p className="num text-xs text-ink-2">
                         Base {rupees(pay.basePaise)}
                         {pay.absentPaise + pay.halfDayPaise + pay.lateFinePaise > 0

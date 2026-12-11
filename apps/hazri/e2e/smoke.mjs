@@ -101,6 +101,32 @@ for (const [path, text] of [['/admin/register', 'Tap a day'], ['/admin/staff', '
 await emp.goto(`${base}/admin/live`);
 await emp.waitForURL('**/today');
 
+// Old staff: switch the person off → they move to the closed "Old staff" list → delete for good.
+admin.on('dialog', (d) => void d.accept());
+await admin.goto(`${base}/admin/staff`);
+const person = admin.getByRole('button', { name: new RegExp(name) });
+await person.click();
+await admin.getByRole('button', { name: /^(Switch off|Deactivate)/ }).click();
+await person.waitFor({ state: 'detached' });
+if (await admin.getByRole('dialog').isVisible()) await admin.keyboard.press('Escape');
+await admin.getByRole('button', { name: /^Old staff/ }).click();
+await person.getByText('Left').waitFor();
+await admin.screenshot({ path: `${out}/10-old-staff.png`, fullPage: true });
+await person.click();
+await admin.getByRole('button', { name: 'Delete permanently' }).click();
+const confirmDelete = admin.getByRole('button', { name: 'Delete', exact: true });
+if (await confirmDelete.isEnabled()) throw new Error('Delete must wait for the typed word');
+await admin.getByLabel('Type DELETE to confirm').fill('delete');
+await confirmDelete.scrollIntoViewIfNeeded();
+await admin.screenshot({ path: `${out}/11-delete.png` });
+await confirmDelete.click();
+await admin.getByText(`${name} deleted`).waitFor();
+await person.waitFor({ state: 'detached' });
+await admin.goto(`${base}/admin/pay`);
+await admin.getByText('Due').first().waitFor();
+if (await admin.getByText(name).count()) throw new Error('Deleted person is still on Payroll');
+await admin.screenshot({ path: `${out}/12-pay-after.png`, fullPage: true });
+
 console.log('before:', before.replace(/\s+/g, ' ').slice(0, 80));
 console.log(errors.length ? `CONSOLE ERRORS:\n${errors.join('\n')}` : 'no console errors');
 await browser.close();

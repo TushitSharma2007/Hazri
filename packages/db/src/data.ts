@@ -29,6 +29,7 @@ export interface StaffMember {
   name: string;
   phone: string | null;
   joinDate: string;
+  leaveDate: string | null;
   isActive: boolean;
   hasLogin: boolean;
   monthlyPaise: number;
@@ -40,7 +41,7 @@ export async function listStaff(db: Db, orgId: string): Promise<StaffMember[]> {
     await db
       .from('employees')
       .select(
-        'id, name, phone, join_date, is_active, user_id, employee_salaries(monthly_paise, effective_from), devices(status, label, last_seen_at, created_at)',
+        'id, name, phone, join_date, leave_date, is_active, user_id, employee_salaries(monthly_paise, effective_from), devices(status, label, last_seen_at, created_at)',
       )
       .eq('org_id', orgId)
       .order('is_active', { ascending: false })
@@ -56,6 +57,7 @@ export async function listStaff(db: Db, orgId: string): Promise<StaffMember[]> {
       name: e.name,
       phone: e.phone,
       joinDate: e.join_date,
+      leaveDate: e.leave_date,
       isActive: e.is_active,
       hasLogin: e.user_id !== null,
       monthlyPaise: salary?.monthly_paise ?? 0,
@@ -104,6 +106,11 @@ export async function updateEmployee(
 
 export async function setEmployeeActive(db: Db, id: string, active: boolean): Promise<void> {
   check(await db.rpc('set_employee_active', { p_employee: id, p_active: active }));
+}
+
+/** Erases a deactivated person and all their records for good. The server refuses anyone active. */
+export async function deleteEmployee(db: Db, employeeId: string): Promise<void> {
+  check(await db.rpc('delete_employee', { p_employee: employeeId }));
 }
 
 export async function createJoinCode(db: Db, id: string): Promise<JoinCode> {
@@ -270,7 +277,7 @@ export interface MonthData {
   today: string;
   rules: ShopRules[];
   holidays: Holiday[];
-  employees: { id: string; name: string; phone: string | null; join_date: string; is_active: boolean }[];
+  employees: { id: string; name: string; phone: string | null; join_date: string; leave_date: string | null; is_active: boolean }[];
   salaries: { employee_id: string; monthly_paise: number; effective_from: string }[];
   statuses: { employee_id: string; day: string; status: string; half_day: boolean; note: string | null }[];
   checkins: { employee_id: string; day: string; in_at: string; out_at: string | null; late: boolean; out_kind: string | null; corrected: boolean }[];
@@ -284,7 +291,7 @@ export async function fetchMonth(db: Db, shopId: string, year: number, month: nu
   const [rules, holidays, employees, salaries, statuses, checkins, advances, payouts] = await Promise.all([
     fetchRules(db, shopId),
     listHolidays(db, shopId),
-    db.from('employees').select('id, name, phone, join_date, is_active').eq('shop_id', shopId).lte('join_date', last).order('name'),
+    db.from('employees').select('id, name, phone, join_date, leave_date, is_active').eq('shop_id', shopId).lte('join_date', last).order('name'),
     db.from('employee_salaries').select('employee_id, monthly_paise, effective_from').lte('effective_from', last),
     db.from('day_status').select('employee_id, day, status, half_day, note').gte('day', first).lte('day', last),
     db.from('checkins').select('employee_id, day, in_at, out_at, late, out_kind, corrected').gte('day', first).lte('day', last),
@@ -319,6 +326,21 @@ export function employeeCalendar(data: MonthData, employeeId: string): CalendarD
   });
 }
 
+/**
+ * Who belongs on a month's payroll: everyone, except people who left before it started. Those
+ * stay only if money was recorded for them in that month.
+ */
+export function payrollStaff(data: MonthData): MonthData['employees'] {
+  const first = `${data.year}-${pad(data.month)}-01`;
+  return data.employees.filter(
+    (e) =>
+      !e.leave_date ||
+      e.leave_date >= first ||
+      data.advances.some((a) => a.employee_id === e.id) ||
+      data.payouts.some((p) => p.employee_id === e.id),
+  );
+}
+
 /** Pay for one employee and month. asOf = today while the month is running ("earned so far"). */
 export function employeePay(data: MonthData, employeeId: string): MonthPay & { lateRule: { freeLates: number; finePaise: number; fineEvery: boolean } } {
   const employee = data.employees.find((e) => e.id === employeeId);
@@ -337,6 +359,8 @@ export function employeePay(data: MonthData, employeeId: string): MonthPay & { l
     month: data.month,
     monthlyPaise: salary?.monthly_paise ?? 0,
     ...(employee ? { joinDate: employee.join_date } : {}),
+    // Pay stops on the day they were deactivated (that day still counts).
+    ...(employee?.leave_date ? { leaveDate: employee.leave_date } : {}),
     ...(data.today < last ? { asOf: data.today } : {}),
     days: employeeCalendar(data, employeeId),
     lateRule,
