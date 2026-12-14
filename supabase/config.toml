@@ -70,3 +70,6 @@ verify_jwt = false
 
 [functions.check-in]
 verify_jwt = false
+
+[functions.integration]
+verify_jwt = false

@@ -5,6 +5,7 @@ import type { Subscription } from './hq.ts';
 import { phoneStorage } from './storage.ts';
 import {
   CheckInResponse,
+  CheckOutResponse,
   JoinResponse,
   PinResponse,
   type Failure,
@@ -21,6 +22,8 @@ export interface Me {
   customerId: string;
   shopId: string;
   shopName: string;
+  /** Every shop of the business, oldest first. */
+  shops: { id: string; name: string }[];
   employeeId?: string;
   joinDate?: string;
   /** Owners and admins only. */
@@ -71,6 +74,25 @@ export async function hasSession(db: Db): Promise<boolean> {
  * the saved session is still good: throw, so the screen says "try again" and retries by itself,
  * instead of sending the person to sign in.
  */
+const SHOP_KEY = 'hazri.shop';
+
+/** The shop an owner or admin is looking at on this phone. */
+export function pickedShop(): string | null {
+  try {
+    return globalThis.localStorage.getItem(SHOP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function pickShop(shopId: string): void {
+  try {
+    globalThis.localStorage.setItem(SHOP_KEY, shopId);
+  } catch {
+    // Private mode: the first shop is used.
+  }
+}
+
 export async function getMe(db: Db): Promise<Me | null> {
   const { data: session, error: sessionError } = await db.auth.getSession();
   if (sessionError && isTemporary(sessionError)) {
@@ -90,13 +112,15 @@ export async function getMe(db: Db): Promise<Me | null> {
   if (!m?.orgs) return null;
 
   const [{ data: shops }, { data: profile }, { data: employees }] = await Promise.all([
-    db.from('shops').select('id, name').eq('org_id', m.org_id).order('created_at').limit(1),
+    db.from('shops').select('id, name').eq('org_id', m.org_id).order('created_at').limit(50),
     db.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-    db.from('employees').select('id, name, join_date').eq('user_id', user.id).limit(1),
+    db.from('employees').select('id, name, join_date, shop_id').eq('user_id', user.id).limit(1),
   ]);
-  const shop = shops?.[0];
-  if (!shop) return null;
   const employee = employees?.[0];
+  // Staff: their own shop. Owners and admins: the shop they picked on this phone.
+  const picked = employee?.shop_id ?? pickedShop();
+  const shop = shops?.find((s) => s.id === picked) ?? shops?.[0];
+  if (!shop) return null;
 
   // Employees are never locked, so only owners and admins are asked about.
   let subscription: Subscription | undefined;
@@ -115,6 +139,7 @@ export async function getMe(db: Db): Promise<Me | null> {
     customerId: m.orgs.customer_id,
     shopId: shop.id,
     shopName: shop.name,
+    shops: shops ?? [],
     ...(employee ? { employeeId: employee.id, joinDate: employee.join_date } : {}),
     ...(subscription ? { subscription } : {}),
   };
@@ -222,6 +247,20 @@ export async function checkIn(
   if (!device) return { ok: false, reason: 'device', message: 'This phone is not registered.' };
   const raw = await invoke(db, 'check-in', { ...device, ...input });
   const parsed = CheckInResponse.safeParse(raw);
+  if (!parsed.success) return offline;
+  if (!parsed.data.ok && parsed.data.reason === 'device') forgetDevice();
+  return parsed.data;
+}
+
+/** Checks out at the shop, with the PIN (the automatic check-out at closing is for those who forget). */
+export async function checkOut(
+  db: Db,
+  input: { pin: string; lat: number; lng: number; accuracy: number },
+): Promise<CheckOutResponse> {
+  const device = loadDevice();
+  if (!device) return { ok: false, reason: 'device', message: 'This phone is not registered.' };
+  const raw = await invoke(db, 'check-in', { ...device, ...input, action: 'out' });
+  const parsed = CheckOutResponse.safeParse(raw);
   if (!parsed.success) return offline;
   if (!parsed.data.ok && parsed.data.reason === 'device') forgetDevice();
   return parsed.data;

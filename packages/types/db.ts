@@ -209,6 +209,26 @@ isOneToOne: false
       referencedColumns: ["id","org_id"]
     }
                   ]
+                },"integration_keys": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"hint": string,"id": string,"key_hash": string,"last_used_at": string | null,"org_id": string,"provider": string,"revoked_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"hint": string,"id"?: string,"key_hash": string,"last_used_at"?: string | null,"org_id": string,"provider"?: string,"revoked_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"hint"?: string,"id"?: string,"key_hash"?: string,"last_used_at"?: string | null,"org_id"?: string,"provider"?: string,"revoked_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_keys_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"join_codes": {
                   Row: {
                     "code_hash": string,"created_at": string,"created_by": string | null,"employee_id": string,"expires_at": string,"id": string,"org_id": string,"used_at": string | null
@@ -381,11 +401,17 @@ isOneToOne: false
 "add_holiday":
 { Args: { "p_day": string,"p_name": string,"p_shop": string }; Returns: undefined
                            },
+"add_shop":
+{ Args: { "p_copy_from": string,"p_name": string,"p_org": string }; Returns: string
+                           },
 "checkin_rules":
 { Args: { "p_employee": string }; Returns: Json
                            },
 "correct_checkin":
 { Args: { "p_day": string,"p_employee": string,"p_in": string,"p_note": string,"p_out": string }; Returns: undefined
+                           },
+"create_integration_key":
+{ Args: { "p_org": string }; Returns: string
                            },
 "create_join_code":
 { Args: { "p_employee": string }; Returns: Json
@@ -423,6 +449,9 @@ isOneToOne: false
 "hq_update_client":
 { Args: { "p": Json }; Returns: undefined
                            },
+"integration_attendance":
+{ Args: { "p_from": string,"p_key": string,"p_to": string }; Returns: Json
+                           },
 "join_code_lookup":
 { Args: { "p_code": string }; Returns: Json
                            },
@@ -443,6 +472,9 @@ isOneToOne: false
 "record_checkin":
 { Args: { "p_accuracy_m": number,"p_device": string,"p_distance_m": number,"p_employee": string }; Returns: Json
                            },
+"record_checkout":
+{ Args: { "p_employee": string }; Returns: Json
+                           },
 "record_payout":
 { Args: { "p_amount_paise": number,"p_day": string,"p_employee": string,"p_for_month": string,"p_mode": string,"p_note": string }; Returns: undefined
                            },
@@ -452,17 +484,26 @@ isOneToOne: false
 "remove_holiday":
 { Args: { "p_holiday": string }; Returns: undefined
                            },
+"rename_shop":
+{ Args: { "p_name": string,"p_shop": string }; Returns: undefined
+                           },
 "reset_pin":
 { Args: { "p_employee": string }; Returns: Json
                            },
 "revoke_device":
 { Args: { "p_employee": string }; Returns: undefined
                            },
+"revoke_integration_key":
+{ Args: { "p_org": string }; Returns: undefined
+                           },
 "save_rules":
 { Args: { "p_closes": string,"p_effective_from": string,"p_free_lates": number,"p_grace_min": number,"p_lat": number,"p_late_fine_every": boolean,"p_late_fine_paise": number,"p_lng": number,"p_max_accuracy_m": number,"p_opens": string,"p_radius_m": number,"p_shop": string,"p_weekly_off": (number)[] }; Returns: undefined
                            },
 "set_employee_active":
 { Args: { "p_active": boolean,"p_employee": string }; Returns: undefined
+                           },
+"set_employee_shop":
+{ Args: { "p_employee": string,"p_shop": string }; Returns: undefined
                            },
 "setup_client":
 { Args: { "p_admins"?: Json,"p_business": string,"p_closes": string,"p_customer_id": string,"p_free_lates"?: number,"p_grace_min"?: number,"p_lat": number,"p_late_fine_every"?: boolean,"p_late_fine_paise"?: number,"p_lng": number,"p_max_accuracy_m"?: number,"p_opens": string,"p_owner_email": string,"p_owner_name": string,"p_owner_password"?: string,"p_radius_m"?: number,"p_shop": string,"p_weekly_off"?: (number)[] }; Returns: Json

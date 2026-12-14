@@ -1,9 +1,9 @@
-import { checkIn, currentRules, fetchMyToday, fetchRules, listHolidays, signOut, todayIst } from '@repo/db';
+import { checkIn, checkOut, currentRules, fetchMyToday, fetchRules, listHolidays, signOut, todayIst } from '@repo/db';
 import { lateLabel, weekday } from '@repo/hazri-core';
 import { Button, Icon, Sheet, SheetContent, StatusPill, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { Fingerprint, LogOut, MapPin } from 'lucide-react';
+import { DoorOpen, Fingerprint, LogOut, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell, Card } from '../components/AppShell.tsx';
 import { InstallCard } from '../components/InstallCard.tsx';
@@ -82,6 +82,7 @@ function TodayBody() {
   const rule = rules.data ? currentRules(rules.data) : undefined;
   const fix = useFix(rule);
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -97,7 +98,39 @@ function TodayBody() {
   })();
   const t = today.data;
 
+  const submitOut = (fullPin: string) => {
+    if (fix.state !== 'ok') return;
+    setBusy(true);
+    setError(undefined);
+    void checkOut(db, { pin: fullPin, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy }).then(async (result) => {
+      setBusy(false);
+      setPin('');
+      if (!result.ok) {
+        if (result.reason === 'wrong_pin' || result.reason === 'locked') {
+          setError(result.message);
+          return;
+        }
+        setOpen(false);
+        toast({ title: result.message, tone: 'danger' });
+        await queryClient.invalidateQueries({ queryKey: ['my-today'] });
+        return;
+      }
+      setOpen(false);
+      const h = Math.floor(result.minutes / 60);
+      toast({
+        title: `Checked out at ${istTime(result.outAt)}`,
+        description: `${String(h)} h ${String(result.minutes % 60)} min today`,
+        tone: 'success',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['my-today'] });
+    });
+  };
+
   const submit = (fullPin: string) => {
+    if (leaving) {
+      submitOut(fullPin);
+      return;
+    }
     if (fix.state !== 'ok') return;
     setBusy(true);
     setError(undefined);
@@ -149,7 +182,26 @@ function TodayBody() {
           {t.outAt ? (
             <p className="num text-ink-2">Checked out {istTime(t.outAt)}</p>
           ) : (
-            <p className="num text-sm text-ink-2">Check-out is automatic at {hmLabel(rule.closes)}.</p>
+            <div className="mt-2 flex w-full flex-col gap-2">
+              <LocationLine fix={fix} radius={rule.radius_m} maxAccuracy={rule.max_accuracy_m} />
+              <Button
+                variant="secondary"
+                className="h-16 text-lg"
+                disabled={fix.state !== 'ok'}
+                onClick={() => {
+                  setError(undefined);
+                  setPin('');
+                  setLeaving(true);
+                  setOpen(true);
+                }}
+              >
+                <Icon icon={DoorOpen} size={24} />
+                Check out
+              </Button>
+              <p className="num text-sm text-ink-2">
+                Check out at the shop when you leave. If you forget, it happens at {hmLabel(rule.closes)}.
+              </p>
+            </div>
           )}
         </Card>
       ) : t?.status === 'absent' || t?.status === 'leave' || t?.status === 'paid_leave' ? (
@@ -169,6 +221,7 @@ function TodayBody() {
             onClick={() => {
               setError(undefined);
               setPin('');
+              setLeaving(false);
               setOpen(true);
             }}
           >
@@ -182,11 +235,11 @@ function TodayBody() {
       <InstallCard />
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent title="Enter your PIN to check in">
+        <SheetContent title={leaving ? 'Enter your PIN to check out' : 'Enter your PIN to check in'}>
           <div className="flex flex-col gap-4 pb-4">
             {error ? <p className="text-center text-danger">{error}</p> : null}
             <PinPad value={pin} onChange={setPin} disabled={busy} onComplete={submit} />
-            {busy ? <p className="text-center text-ink-2">Checking in…</p> : null}
+            {busy ? <p className="text-center text-ink-2">{leaving ? 'Checking out…' : 'Checking in…'}</p> : null}
           </div>
         </SheetContent>
       </Sheet>

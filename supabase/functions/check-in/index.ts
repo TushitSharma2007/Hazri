@@ -4,6 +4,7 @@
 import {
   CheckInRequest,
   type CheckInResponse,
+  type CheckOutResponse,
 } from '../../../packages/db/src/contracts.ts';
 import { distanceMetres, judgeLocation } from '../../../packages/hazri-core/src/geo.ts';
 import { adminClient, cors, reply, verifyDevicePin } from '../_shared/http.ts';
@@ -15,7 +16,7 @@ Deno.serve(async (req) => {
   if (!parsed.success) {
     return reply({ ok: false, reason: 'bad_request', message: 'Something was missing. Try again.' });
   }
-  const { deviceId, deviceSecret, pin, lat, lng, accuracy } = parsed.data;
+  const { deviceId, deviceSecret, pin, lat, lng, accuracy, action } = parsed.data;
 
   const admin = adminClient();
   const verdict = await verifyDevicePin(admin, deviceId, deviceSecret, pin);
@@ -43,6 +44,25 @@ Deno.serve(async (req) => {
       message: location.message,
       distance,
     } satisfies CheckInResponse);
+  }
+
+  if (action === 'out') {
+    const { data: out, error: outError } = await admin.rpc('record_checkout', {
+      p_employee: verdict.employeeId,
+    });
+    if (outError) {
+      console.error('record_checkout failed', outError.message);
+      return reply({ ok: false, reason: 'server', message: 'Could not save. Try again.' });
+    }
+    const done = out as { ok: boolean; reason?: string; message?: string; out_at?: string; minutes?: number };
+    if (!done.ok) {
+      return reply({
+        ok: false,
+        reason: done.reason ?? 'server',
+        message: done.message ?? 'Could not check out.',
+      } satisfies CheckOutResponse);
+    }
+    return reply({ ok: true, outAt: done.out_at ?? '', minutes: done.minutes ?? 0 } satisfies CheckOutResponse);
   }
 
   const { data, error } = await admin.rpc('record_checkin', {

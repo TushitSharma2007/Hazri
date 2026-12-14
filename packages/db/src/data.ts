@@ -27,6 +27,7 @@ function check<T>(result: { data: T; error: null } | { data: unknown; error: { m
 export interface StaffMember {
   id: string;
   name: string;
+  shopId: string;
   phone: string | null;
   joinDate: string;
   leaveDate: string | null;
@@ -41,7 +42,7 @@ export async function listStaff(db: Db, orgId: string): Promise<StaffMember[]> {
     await db
       .from('employees')
       .select(
-        'id, name, phone, join_date, leave_date, is_active, user_id, employee_salaries(monthly_paise, effective_from), devices(status, label, last_seen_at, created_at)',
+        'id, name, phone, join_date, leave_date, is_active, user_id, shop_id, employee_salaries(monthly_paise, effective_from), devices(status, label, last_seen_at, created_at)',
       )
       .eq('org_id', orgId)
       .order('is_active', { ascending: false })
@@ -55,6 +56,7 @@ export async function listStaff(db: Db, orgId: string): Promise<StaffMember[]> {
     return {
       id: e.id,
       name: e.name,
+      shopId: e.shop_id,
       phone: e.phone,
       joinDate: e.join_date,
       leaveDate: e.leave_date,
@@ -468,4 +470,49 @@ export async function fetchMyToday(
     status: s?.status ?? null,
     halfDay: s?.half_day ?? false,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shops, and the key Counter reads attendance with
+// ---------------------------------------------------------------------------------------------
+
+export async function addShop(db: Db, orgId: string, name: string, copyFrom: string): Promise<string> {
+  return check(await db.rpc('add_shop', { p_org: orgId, p_name: name, p_copy_from: copyFrom }));
+}
+
+export async function renameShop(db: Db, shopId: string, name: string): Promise<void> {
+  check(await db.rpc('rename_shop', { p_shop: shopId, p_name: name }));
+}
+
+export async function setEmployeeShop(db: Db, employeeId: string, shopId: string): Promise<void> {
+  check(await db.rpc('set_employee_shop', { p_employee: employeeId, p_shop: shopId }));
+}
+
+export interface IntegrationKey {
+  hint: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** The business's live key (its last 4 characters), if any. */
+export async function fetchIntegrationKey(db: Db, orgId: string): Promise<IntegrationKey | null> {
+  const rows = check(
+    await db
+      .from('integration_keys')
+      .select('hint, created_at, last_used_at')
+      .eq('org_id', orgId)
+      .is('revoked_at', null)
+      .limit(1),
+  );
+  const k = rows[0];
+  return k ? { hint: k.hint, createdAt: k.created_at, lastUsedAt: k.last_used_at } : null;
+}
+
+/** A new key (the old one stops working). Shown once: only its hash is kept. */
+export async function createIntegrationKey(db: Db, orgId: string): Promise<string> {
+  return check(await db.rpc('create_integration_key', { p_org: orgId }));
+}
+
+export async function revokeIntegrationKey(db: Db, orgId: string): Promise<void> {
+  check(await db.rpc('revoke_integration_key', { p_org: orgId }));
 }

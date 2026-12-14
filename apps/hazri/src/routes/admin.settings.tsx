@@ -1,5 +1,10 @@
 import {
   addHoliday,
+  addShop,
+  createIntegrationKey,
+  fetchIntegrationKey,
+  pickShop,
+  revokeIntegrationKey,
   currentRules,
   fetchRules,
   listHolidays,
@@ -14,7 +19,7 @@ import { addDays } from '@repo/hazri-core';
 import { Button, Icon, Input, Segmented, Switch, cx, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { Crosshair, Trash2 } from 'lucide-react';
+import { Copy, Crosshair, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell, Card } from '../components/AppShell.tsx';
 import { db } from '../lib/db.ts';
@@ -42,6 +47,8 @@ function Settings() {
     <div className="flex flex-col gap-4">
       <RulesForm key={`${current.effective_from}-${current.opens}-${current.lat}`} shopId={shopId} current={current} />
       <Holidays shopId={shopId} />
+      <Shops orgId={me.orgId} shops={me.shops} current={shopId} />
+      <CounterLink orgId={me.orgId} />
       <Account customerId={me.customerId} role={me.role} />
     </div>
   );
@@ -249,6 +256,110 @@ function Account({ customerId, role }: { customerId: string; role: string }) {
       <Button variant="ghost" onClick={() => void signOut(db).then(() => { window.location.href = '/'; })}>
         Sign out
       </Button>
+    </Card>
+  );
+}
+
+/** More than one shop: each has its own location, timings and holidays (set above, per shop). */
+function Shops({ orgId, shops, current }: { orgId: string; shops: { id: string; name: string }[]; current: string }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="text-md font-semibold">Shops</h2>
+      <p className="text-sm text-ink-2">
+        Each shop has its own location and timings. Staff check in at their own shop. The settings
+        above are for <span className="font-medium text-ink">{shops.find((s) => s.id === current)?.name}</span>;
+        pick another shop at the top of the screen to change its settings.
+      </p>
+      <ul className="flex flex-col">
+        {shops.map((s) => (
+          <li key={s.id} className="flex h-12 items-center justify-between border-b border-line last:border-0">
+            <span>{s.name}</span>
+            {s.id === current ? <span className="text-sm text-ink-2">Showing</span> : (
+              <button className="h-12 px-2 text-sm font-medium text-accent"
+                onClick={() => { pickShop(s.id); void queryClient.invalidateQueries(); }}>
+                Show
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Input label="New shop" placeholder="JK Kolar" value={name} onChange={(e) => { setName(e.target.value); }}
+        hint="It starts with this shop's timings. Then stand at the new shop and set its location." />
+      <Button variant="secondary" busy={busy} disabled={!name.trim()}
+        onClick={() => {
+          setBusy(true);
+          addShop(db, orgId, name, current).then(
+            async (id) => {
+              setBusy(false);
+              setName('');
+              pickShop(id);
+              toast({ title: 'Shop added. Set its location while you are there.', tone: 'success' });
+              await queryClient.invalidateQueries();
+            },
+            (e: unknown) => { setBusy(false); toast({ title: e instanceof Error ? e.message : 'Could not add', tone: 'danger' }); },
+          );
+        }}>
+        Add shop
+      </Button>
+    </Card>
+  );
+}
+
+/** The key Counter (the café POS) reads attendance with. Shown once. */
+function CounterLink({ orgId }: { orgId: string }) {
+  const queryClient = useQueryClient();
+  const key = useQuery({ queryKey: ['integration-key', orgId], queryFn: () => fetchIntegrationKey(db, orgId) });
+  const [shown, setShown] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const done = async () => { setBusy(false); await queryClient.invalidateQueries({ queryKey: ['integration-key'] }); };
+  const fail = (e: unknown) => { setBusy(false); toast({ title: e instanceof Error ? e.message : 'Could not save', tone: 'danger' }); };
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="text-md font-semibold">Connect to Counter</h2>
+      <p className="text-sm text-ink-2">
+        Counter puts each person&rsquo;s check-in, check-out and minutes worked in the café&rsquo;s
+        sheets. Make a key and give it to Counter support. Counter can only read attendance.
+      </p>
+      {shown ? (
+        <div className="flex flex-col gap-2 rounded-md border border-line p-3">
+          <p className="text-sm font-medium">Copy this key now. It is not shown again.</p>
+          <p className="num break-all font-mono text-sm">{shown}</p>
+          <Button variant="secondary" onClick={() => {
+            void navigator.clipboard.writeText(shown).then(() => { toast({ title: 'Copied', tone: 'success' }); });
+          }}>
+            <Icon icon={Copy} size={18} /> Copy key
+          </Button>
+        </div>
+      ) : key.data ? (
+        <p className="text-sm">
+          Key ending <span className="num font-medium">{key.data.hint}</span>
+          {key.data.lastUsedAt ? ` · last read ${shortDate(key.data.lastUsedAt.slice(0, 10))}` : ' · not used yet'}
+        </p>
+      ) : (
+        <p className="text-sm text-ink-2">No key yet.</p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" busy={busy}
+          onClick={() => {
+            if (key.data && !confirm('Make a new key? The old one stops working.')) return;
+            setBusy(true);
+            createIntegrationKey(db, orgId).then(async (k) => { setShown(k); await done(); }, fail);
+          }}>
+          {key.data ? 'New key' : 'Make a key'}
+        </Button>
+        <Button variant="danger" busy={busy} disabled={!key.data}
+          onClick={() => {
+            if (!confirm('Switch the key off? Counter stops reading attendance.')) return;
+            setBusy(true);
+            setShown(undefined);
+            revokeIntegrationKey(db, orgId).then(done, fail);
+          }}>
+          Switch off
+        </Button>
+      </div>
     </Card>
   );
 }

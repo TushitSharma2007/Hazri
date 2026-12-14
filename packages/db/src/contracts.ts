@@ -44,6 +44,8 @@ export const CheckInRequest = PinRequest.extend({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   accuracy: z.number().min(0).max(100_000),
+  /** 'out' checks out (at the shop, with the PIN). Left out: check in. */
+  action: z.enum(['in', 'out']).optional(),
 });
 export type CheckInRequest = z.infer<typeof CheckInRequest>;
 
@@ -59,3 +61,16 @@ export const CheckInResponse = z.union([
   failure.extend({ distance: z.number().int().optional() }),
 ]);
 export type CheckInResponse = z.infer<typeof CheckInResponse>;
+
+export const CheckOutResponse = z.union([
+  z.object({ ok: z.literal(true), outAt: z.string(), minutes: z.number().int() }),
+  failure.extend({ distance: z.number().int().optional() }),
+]);
+export type CheckOutResponse = z.infer<typeof CheckOutResponse>;
+
+/** What Counter (or another system) reads with a business's integration key. */
+export const IntegrationRequest = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type IntegrationRequest = z.infer<typeof IntegrationRequest>;

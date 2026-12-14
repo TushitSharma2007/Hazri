@@ -7,6 +7,7 @@ import {
   setEmployeeActive,
   todayIst,
   updateEmployee,
+  setEmployeeShop,
   type JoinCode,
   type StaffMember,
 } from '@repo/db';
@@ -66,7 +67,7 @@ function Staff() {
           ) : null}
         </>
       )}
-      {open && me ? <StaffSheet key={open.id} member={open} business={me.orgName} onClose={() => { setOpenId(undefined); }} /> : null}
+      {open && me ? <StaffSheet key={open.id} member={open} business={me.orgName} shops={me.shops} onClose={() => { setOpenId(undefined); }} /> : null}
     </div>
   );
 }
@@ -159,7 +160,7 @@ function DeleteForGood({ member, onDeleted }: { member: StaffMember; onDeleted: 
   );
 }
 
-function StaffSheet({ member, business, onClose }: { member: StaffMember; business: string; onClose: () => void }) {
+function StaffSheet({ member, business, shops, onClose }: { member: StaffMember; business: string; shops: { id: string; name: string }[]; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(member.name);
   const [phone, setPhone] = useState(member.phone ?? '');
@@ -238,6 +239,24 @@ function StaffSheet({ member, business, onClose }: { member: StaffMember; busine
               Save changes
             </Button>
           </form>
+          {shops.length > 1 ? (
+            <label className="flex flex-col gap-1 border-t border-line pt-4">
+              <span className="text-sm font-medium">Shop (checks in here)</span>
+              <select
+                className="h-12 rounded-md border border-line bg-surface px-3"
+                value={member.shopId}
+                disabled={busy}
+                onChange={(e) => {
+                  const to = e.target.value;
+                  run(() => setEmployeeShop(db, member.id, to), 'Moved. They check in at the new shop from now on.');
+                }}
+              >
+                {shops.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {!member.isActive ? <DeleteForGood member={member} onDeleted={onClose} /> : null}
         </div>
       </SheetContent>

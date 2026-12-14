@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { pickShop } from '@repo/db';
+import { useQueryClient } from '@tanstack/react-query';
 import { isAdmin, useMe } from '../lib/me.ts';
 import { SubscriptionEnded } from './SubscriptionEnded.tsx';
 
@@ -68,7 +70,11 @@ export function AppShell({
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-2 bg-ink px-4 text-canvas">
         <div className="min-w-0">
           <h1 className="truncate font-display text-lg font-semibold leading-tight">{title}</h1>
-          <p className="truncate text-xs text-canvas/70">{me.data.orgName}</p>
+          {admin && me.data.shops.length > 1 ? (
+            <ShopPicker shops={me.data.shops} current={me.data.shopId} />
+          ) : (
+            <p className="truncate text-xs text-canvas/70">{me.data.orgName}</p>
+          )}
         </div>
         {action}
       </header>
@@ -111,5 +117,27 @@ export function Plain({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-6">{children}</main>
     </div>
+  );
+}
+
+/** Owners and admins with more than one shop: which shop the screens show. */
+function ShopPicker({ shops, current }: { shops: { id: string; name: string }[]; current: string }) {
+  const queryClient = useQueryClient();
+  return (
+    <select
+      aria-label="Shop"
+      className="-ml-1 max-w-56 truncate rounded bg-transparent py-0.5 text-xs text-canvas/80"
+      value={current}
+      onChange={(e) => {
+        pickShop(e.target.value);
+        void queryClient.invalidateQueries();
+      }}
+    >
+      {shops.map((s) => (
+        <option key={s.id} value={s.id} className="text-ink">
+          {s.name}
+        </option>
+      ))}
+    </select>
   );
 }
