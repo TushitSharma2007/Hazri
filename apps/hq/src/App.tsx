@@ -279,8 +279,10 @@ function ClientBody({ c }: { c: ClientDetail }) {
         <StatusPill tone={look.tone}>{look.label}</StatusPill>
       </div>
       <p className="num text-sm text-ink-2">
-        {c.shop?.name} · {rules?.opens?.slice(0, 5)}–{rules?.closes?.slice(0, 5)} · {rules?.lat}, {rules?.lng} · {rules?.radius_m} m · staff {c.staffCount}/{c.employeeLimit}
+        {c.shops.length === 1 ? `${c.shop?.name ?? ''} · ${rules?.opens?.slice(0, 5) ?? ''}–${rules?.closes?.slice(0, 5) ?? ''} · ${String(rules?.lat)}, ${String(rules?.lng)} · ${String(rules?.radius_m)} m · ` : `${String(c.shops.length)} outlets · `}staff {c.staffCount}/{c.employeeLimit}
       </p>
+
+      <Outlets c={c} />
 
       <Box title="Details">
         <div className="grid grid-cols-3 gap-3">
@@ -318,6 +320,65 @@ function ClientBody({ c }: { c: ClientDetail }) {
 
       <Periods c={c} />
     </div>
+  );
+}
+
+type ShopRules = { opens?: string; closes?: string; lat?: number; lng?: number; radius_m?: number } | undefined;
+
+/** Every outlet of the client, and adding one. The owner signs in once and switches between them in the app. */
+function Outlets({ c }: { c: ClientDetail }) {
+  const queryClient = useQueryClient();
+  const [f, setF] = useState({ name: '', maps: '', lat: '', lng: '', opens: '', closes: '' });
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<typeof f>) => { setF((x) => ({ ...x, ...patch })); };
+  const first = c.shop?.rules as ShopRules;
+  const opens = f.opens !== '' ? f.opens : (first?.opens?.slice(0, 5) ?? '09:00');
+  const closes = f.closes !== '' ? f.closes : (first?.closes?.slice(0, 5) ?? '22:00');
+  return (
+    <Box title="Outlets">
+      {c.shops.map((s) => {
+        const r = s.rules as ShopRules;
+        return (
+          <div key={s.id} className="flex items-center justify-between gap-3 border-b border-line pb-2">
+            <p className="font-medium">{s.name}</p>
+            <p className="num text-sm text-ink-2">
+              {r?.opens?.slice(0, 5)}–{r?.closes?.slice(0, 5)} · {r?.lat}, {r?.lng} · {r?.radius_m} m · staff {s.staffCount}
+            </p>
+          </div>
+        );
+      })}
+      <p className="text-sm text-ink-2">
+        Add the client’s other outlets here, not as a new client: the owner then signs in once and picks the outlet.
+        Late rules and weekly off are copied from {c.shop?.name ?? 'the first outlet'}.
+      </p>
+      <div className="grid grid-cols-3 items-end gap-3">
+        <Input label="New outlet name" value={f.name} onChange={(e) => { set({ name: e.target.value }); }} />
+        <Input label="Opens" type="time" value={opens} onChange={(e) => { set({ opens: e.target.value }); }} />
+        <Input label="Closes" type="time" value={closes} onChange={(e) => { set({ closes: e.target.value }); }} />
+      </div>
+      <div className="flex items-end gap-2">
+        <Input className="flex-1" label="Google Maps link (or “lat, lng”)" value={f.maps} onChange={(e) => { set({ maps: e.target.value }); }} />
+        <Button variant="secondary" onClick={() => {
+          api.maps(f.maps).then(
+            (p) => { if (p) set({ lat: String(p.lat), lng: String(p.lng) }); else toast({ title: 'No location found in that link', tone: 'danger' }); },
+            (err: unknown) => { toast({ title: err instanceof Error ? err.message : 'Could not read', tone: 'danger' }); },
+          );
+        }}>Read link</Button>
+      </div>
+      {f.lat ? <p className="num text-sm text-ink-2">Location {f.lat}, {f.lng}</p> : null}
+      <Button variant="primary" busy={busy} disabled={!f.name.trim() || !f.lat} onClick={() => {
+        setBusy(true);
+        api.addShop(c.id, { name: f.name, lat: Number(f.lat), lng: Number(f.lng), opens, closes }).then(
+          async () => {
+            setBusy(false);
+            setF({ name: '', maps: '', lat: '', lng: '', opens: '', closes: '' });
+            toast({ title: 'Outlet added', tone: 'success' });
+            await queryClient.invalidateQueries();
+          },
+          (err: unknown) => { setBusy(false); toast({ title: err instanceof Error ? err.message : 'Could not add', tone: 'danger' }); },
+        );
+      }}>Add outlet</Button>
+    </Box>
   );
 }
 

@@ -431,6 +431,9 @@ isOneToOne: false
 "hq_add_admin":
 { Args: { "p_email": string,"p_name": string,"p_org": string }; Returns: string
                            },
+"hq_add_shop":
+{ Args: { "p_closes": string,"p_lat": number,"p_lng": number,"p_name": string,"p_opens": string,"p_org": string }; Returns: string
+                           },
 "hq_client":
 { Args: { "p_org": string }; Returns: Json
                            },

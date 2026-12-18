@@ -13,6 +13,22 @@ import {
 
 export type Role = 'owner' | 'admin' | 'employee';
 
+export interface Outlet {
+  orgId: string;
+  orgName: string;
+  shopId: string;
+  shopName: string;
+}
+
+/** How an outlet is named in a list: the shop, plus the business when the shop name alone is unclear. */
+export function outletLabel(outlet: Outlet, all: Outlet[]): string {
+  const twice = all.some((o) => o.shopId !== outlet.shopId && o.shopName.toLowerCase() === outlet.shopName.toLowerCase());
+  const severalBusinesses = new Set(all.map((o) => o.orgName.toLowerCase())).size > 1;
+  return (twice || severalBusinesses) && !outlet.shopName.toLowerCase().includes(outlet.orgName.toLowerCase())
+    ? `${outlet.orgName} · ${outlet.shopName}`
+    : outlet.shopName;
+}
+
 export interface Me {
   userId: string;
   name: string;
@@ -24,6 +40,11 @@ export interface Me {
   shopName: string;
   /** Every shop of the business, oldest first. */
   shops: { id: string; name: string }[];
+  /**
+   * Owners and admins: every shop of every business they run with this login (one login can own
+   * several Hazri clients), so the app can switch between them.
+   */
+  outlets: Outlet[];
   employeeId?: string;
   joinDate?: string;
   /** Staff: when their shift starts (HH:MM), if they have one; late is measured from it. */
@@ -103,26 +124,39 @@ export async function getMe(db: Db): Promise<Me | null> {
   const user = session.session?.user;
   if (!user) return null;
 
+  // One login can run several businesses (an owner whose outlets were set up as separate clients).
   const { data: memberships, error } = await db
     .from('memberships')
-    .select('org_id, role, orgs(name, customer_id)')
+    .select('org_id, role, created_at, orgs(name, customer_id)')
     .eq('user_id', user.id)
     .eq('is_active', true)
-    .limit(1);
+    .order('created_at')
+    .limit(20);
   if (error) throw friendly(error);
-  const m = memberships[0];
-  if (!m?.orgs) return null;
+  const orgIds = memberships.map((x) => x.org_id);
+  if (orgIds.length === 0) return null;
 
-  const [{ data: shops }, { data: profile }, { data: employees }] = await Promise.all([
-    db.from('shops').select('id, name').eq('org_id', m.org_id).order('created_at').limit(50),
+  const [{ data: allShops }, { data: profile }, { data: employees }] = await Promise.all([
+    db.from('shops').select('id, name, org_id').in('org_id', orgIds).order('created_at').limit(200),
     db.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     db.from('employees').select('id, name, join_date, shop_id, shift_start').eq('user_id', user.id).limit(1),
   ]);
   const employee = employees?.[0];
-  // Staff: their own shop. Owners and admins: the shop they picked on this phone.
+  const outlets: Outlet[] = [];
+  for (const x of memberships) {
+    if (x.role === 'employee') continue;
+    for (const s of allShops ?? []) {
+      if (s.org_id === x.org_id) outlets.push({ orgId: x.org_id, orgName: x.orgs.name, shopId: s.id, shopName: s.name });
+    }
+  }
+  // Staff: their own shop. Owners and admins: the shop they picked on this phone, in any of
+  // their businesses; otherwise the first shop of the first business.
   const picked = employee?.shop_id ?? pickedShop();
-  const shop = shops?.find((s) => s.id === picked) ?? shops?.[0];
+  const shop = allShops?.find((s) => s.id === picked) ?? allShops?.find((s) => s.org_id === orgIds[0]);
   if (!shop) return null;
+  const m = memberships.find((x) => x.org_id === shop.org_id);
+  if (!m?.orgs) return null;
+  const shops = (allShops ?? []).filter((s) => s.org_id === m.org_id).map((s) => ({ id: s.id, name: s.name }));
 
   // Employees are never locked, so only owners and admins are asked about.
   let subscription: Subscription | undefined;
@@ -141,7 +175,8 @@ export async function getMe(db: Db): Promise<Me | null> {
     customerId: m.orgs.customer_id,
     shopId: shop.id,
     shopName: shop.name,
-    shops: shops ?? [],
+    shops,
+    outlets,
     ...(employee ? { employeeId: employee.id, joinDate: employee.join_date } : {}),
     ...(employee?.shift_start ? { shiftStart: employee.shift_start.slice(0, 5) } : {}),
     ...(subscription ? { subscription } : {}),

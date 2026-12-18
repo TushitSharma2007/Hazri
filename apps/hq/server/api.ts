@@ -3,6 +3,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   addAdmin,
+  addShop,
   createAdminDb,
   createClientOrg,
   deletePeriod,
@@ -112,6 +113,10 @@ export function hqApi(config: HqConfig) {
       }
       if (sub === 'admins' && method === 'POST') {
         send(res, 200, await addAdmin(db, id, await readJson(req), config.appUrl));
+        return;
+      }
+      if (sub === 'shops' && method === 'POST') {
+        send(res, 200, { id: await addShop(db, id, await readJson(req)) });
         return;
       }
       if (sub === 'setup-link' && subId && uuid.test(subId) && method === 'POST') {

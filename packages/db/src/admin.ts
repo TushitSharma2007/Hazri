@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@repo/types';
 import {
   AddAdmin,
+  AddShop,
   CreateClient,
   parseLatLng,
   PeriodInput,
@@ -132,6 +133,17 @@ export async function addAdmin(db: AdminDb, id: string, raw: unknown, appUrl: st
   const { error } = await db.rpc('hq_add_admin', { p_org: id, p_email: a.email, p_name: a.name });
   if (error) fail(error);
   return setupLink(db, appUrl, { ...a, role: 'admin' });
+}
+
+/** Another outlet for a client: its own location and timings, the other rules from the first shop. */
+export async function addShop(db: AdminDb, id: string, raw: unknown): Promise<string> {
+  const s = AddShop.parse(raw);
+  if (s.opens === s.closes) throw new HqError('Opening and closing can’t be the same time.');
+  const { data, error } = await db.rpc('hq_add_shop', {
+    p_org: id, p_name: s.name, p_lat: s.lat, p_lng: s.lng, p_opens: s.opens, p_closes: s.closes,
+  });
+  if (error) fail(error);
+  return data;
 }
 
 export async function personSetupLink(db: AdminDb, id: string, userId: string, appUrl: string): Promise<SetupLink> {

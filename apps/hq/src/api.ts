@@ -1,5 +1,5 @@
 // The page's only way to the data: the HQ server on this PC (server/api.ts), which holds the key.
-import type { ClientDetail, ClientSummary, CreateClient, PeriodInput, SetupLink, UpdateClient } from '@repo/db/hq';
+import type { AddShop, ClientDetail, ClientSummary, CreateClient, PeriodInput, SetupLink, UpdateClient } from '@repo/db/hq';
 
 export class ApiError extends Error {}
 
@@ -27,6 +27,7 @@ export const api = {
   create: (input: CreateClient) => call<{ id: string; customerId: string; links: SetupLink[] }>('POST', 'clients', input),
   update: (id: string, input: UpdateClient) => call<{ ok: true }>('PATCH', `clients/${id}`, input),
   addAdmin: (id: string, input: { name: string; email: string }) => call<SetupLink>('POST', `clients/${id}/admins`, input),
+  addShop: (id: string, input: AddShop) => call<{ id: string }>('POST', `clients/${id}/shops`, input),
   setupLink: (id: string, userId: string) => call<SetupLink>('POST', `clients/${id}/setup-link/${userId}`),
   savePeriod: (id: string, input: PeriodInput) => call<{ id: string }>('POST', `clients/${id}/periods`, input),
   deletePeriod: (id: string, periodId: string) => call<{ ok: true }>('DELETE', `clients/${id}/periods/${periodId}`),

@@ -42,6 +42,8 @@ export interface ClientDetail extends ClientSummary {
   ownerMobile: string | null;
   graceDays: number;
   shop: { id: string; name: string; rules: Record<string, unknown> } | null;
+  /** Every shop (outlet) of the client, oldest first. */
+  shops: { id: string; name: string; rules: Record<string, unknown>; staffCount: number }[];
   people: Person[];
   periods: Period[];
 }
@@ -107,6 +109,15 @@ export const PeriodInput = z.object({
   note: z.string().max(500),
 });
 export type PeriodInput = z.input<typeof PeriodInput>;
+
+export const AddShop = z.object({
+  name: z.string().trim().min(1, 'Outlet name is needed').max(120),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  opens: hm,
+  closes: hm,
+});
+export type AddShop = z.input<typeof AddShop>;
 
 export const AddAdmin = z.object({ name: z.string().trim().min(1).max(120), email });
 export type AddAdmin = z.input<typeof AddAdmin>;

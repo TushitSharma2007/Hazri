@@ -1,4 +1,4 @@
-import { phoneStorage, signInWithPassword } from '@repo/db';
+import { getMe, outletLabel, phoneStorage, pickShop, signInWithPassword, type Outlet } from '@repo/db';
 import { Button, Input } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
@@ -19,9 +19,33 @@ function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // An owner with more than one outlet picks which one to open, right after signing in.
+  const [choose, setChoose] = useState<{ outlets: Outlet[]; current: string }>();
   // Already signed in (the phone reopened on this page): go straight into the app.
   const me = useMe();
-  if (me.data || me.isError) return <Navigate to="/" replace />;
+  if (choose) {
+    return (
+      <Plain>
+        <h2 className="font-display text-xl font-semibold">Which outlet?</h2>
+        <p className="text-ink-2">You can switch later from the top of the screen.</p>
+        <ul className="flex flex-col gap-2">
+          {choose.outlets.map((o) => (
+            <li key={o.shopId}>
+              <Button variant={o.shopId === choose.current ? 'primary' : 'secondary'} size="lg" className="w-full justify-start"
+                onClick={() => {
+                  pickShop(o.shopId);
+                  void queryClient.invalidateQueries().then(() => navigate({ to: '/' }));
+                }}>
+                {outletLabel(o, choose.outlets)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Plain>
+    );
+  }
+  // Not while signing in: the outlet question may still come.
+  if (!busy && (me.data || me.isError)) return <Navigate to="/" replace />;
 
   return (
     <Plain>
@@ -40,13 +64,20 @@ function Login() {
           setBusy(true);
           setError(undefined);
           void signInWithPassword(db, email, password).then(async (result) => {
-            setBusy(false);
             if (!result.ok) {
+              setBusy(false);
               setError(result.message);
               return;
             }
             phoneStorage.setItem(LAST_EMAIL, email.trim());
+            const signedIn = await getMe(db).catch(() => null);
+            if (signedIn && signedIn.outlets.length > 1) {
+              setChoose({ outlets: signedIn.outlets, current: signedIn.shopId });
+              setBusy(false);
+              return;
+            }
             await queryClient.invalidateQueries({ queryKey: ['me'] });
+            setBusy(false);
             void navigate({ to: '/' });
           });
         }}

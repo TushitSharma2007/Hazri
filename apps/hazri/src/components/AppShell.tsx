@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { pickShop } from '@repo/db';
+import { outletLabel, pickShop, type Outlet } from '@repo/db';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAdmin, useMe } from '../lib/me.ts';
 import { SubscriptionEnded } from './SubscriptionEnded.tsx';
@@ -70,8 +70,8 @@ export function AppShell({
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-2 bg-ink px-4 text-canvas">
         <div className="min-w-0">
           <h1 className="truncate font-display text-lg font-semibold leading-tight">{title}</h1>
-          {admin && me.data.shops.length > 1 ? (
-            <ShopPicker shops={me.data.shops} current={me.data.shopId} />
+          {admin && me.data.outlets.length > 1 ? (
+            <ShopPicker outlets={me.data.outlets} current={me.data.shopId} />
           ) : (
             <p className="truncate text-xs text-canvas/70">{me.data.orgName}</p>
           )}
@@ -120,22 +120,22 @@ export function Plain({ children }: { children: ReactNode }) {
   );
 }
 
-/** Owners and admins with more than one shop: which shop the screens show. */
-function ShopPicker({ shops, current }: { shops: { id: string; name: string }[]; current: string }) {
+/** Owners and admins with more than one outlet (in one business or several): which one the screens show. */
+function ShopPicker({ outlets, current }: { outlets: Outlet[]; current: string }) {
   const queryClient = useQueryClient();
   return (
     <select
-      aria-label="Shop"
-      className="-ml-1 max-w-56 truncate rounded bg-transparent py-0.5 text-xs text-canvas/80"
+      aria-label="Outlet"
+      className="-ml-1 max-w-64 truncate rounded bg-transparent py-0.5 text-xs text-canvas/80"
       value={current}
       onChange={(e) => {
         pickShop(e.target.value);
         void queryClient.invalidateQueries();
       }}
     >
-      {shops.map((s) => (
-        <option key={s.id} value={s.id} className="text-ink">
-          {s.name}
+      {outlets.map((o) => (
+        <option key={o.shopId} value={o.shopId} className="text-ink">
+          {outletLabel(o, outlets)}
         </option>
       ))}
     </select>
