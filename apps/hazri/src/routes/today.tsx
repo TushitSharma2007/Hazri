@@ -1,4 +1,5 @@
 import { checkIn, checkOut, currentRules, fetchMyToday, fetchRules, listHolidays, signOut, todayIst } from '@repo/db';
+import { shopDay } from '@repo/hazri-core';
 import { lateLabel, weekday } from '@repo/hazri-core';
 import { Button, Icon, Sheet, SheetContent, StatusPill, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -73,13 +74,15 @@ function TodayBody() {
   const shopId = me?.shopId ?? '';
   const rules = useQuery({ queryKey: ['rules', shopId], queryFn: () => fetchRules(db, shopId), enabled: !!shopId });
   const holidays = useQuery({ queryKey: ['holidays', shopId], queryFn: () => listHolidays(db, shopId), enabled: !!shopId });
+  // The shop's day: after midnight, a shop that closes the next morning is still on yesterday.
+  const day = rules.data ? shopDay(rules.data, new Date()) : todayIst();
   const today = useQuery({
-    queryKey: ['my-today', employeeId],
-    queryFn: () => fetchMyToday(db, employeeId),
+    queryKey: ['my-today', employeeId, day],
+    queryFn: () => fetchMyToday(db, employeeId, day),
     enabled: !!employeeId,
     refetchInterval: 60_000,
   });
-  const rule = rules.data ? currentRules(rules.data) : undefined;
+  const rule = rules.data ? currentRules(rules.data, day) : undefined;
   const fix = useFix(rule);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -88,7 +91,6 @@ function TodayBody() {
   const [error, setError] = useState<string>();
 
   if (!me || !rule) return <p className="p-4 text-ink-2">Loading…</p>;
-  const day = todayIst();
   const holiday = holidays.data?.find((h) => h.day === day);
   const offToday = holiday ? holiday.name : rule.weekly_off.includes(weekday(day)) ? 'Weekly off' : undefined;
   const lateAfter = (() => {

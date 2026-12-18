@@ -15,7 +15,7 @@ import {
   todayIst,
   type ShopRules,
 } from '@repo/db';
-import { addDays } from '@repo/hazri-core';
+import { addDays, closesNextDay } from '@repo/hazri-core';
 import { Button, Icon, Input, Segmented, Switch, cx, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -71,8 +71,8 @@ function RulesForm({ shopId, current }: { shopId: string; current: ShopRules }) 
       onSubmit={(e) => {
         e.preventDefault();
         if (finePaise === undefined) return;
-        if (r.closes.slice(0, 5) <= r.opens.slice(0, 5)) {
-          toast({ title: 'Closing time must be after opening time', tone: 'danger' });
+        if (r.closes.slice(0, 5) === r.opens.slice(0, 5)) {
+          toast({ title: 'Opening and closing can’t be the same time', tone: 'danger' });
           return;
         }
         setBusy(true);
@@ -101,7 +101,11 @@ function RulesForm({ shopId, current }: { shopId: string; current: ShopRules }) 
         <Input label="Grace minutes" numeric value={String(r.grace_min)}
           hint={`Late after ${hmLabel(addMinutes(r.opens, r.grace_min))}. Check-in opens ${r.early_min} min before opening.`}
           onChange={(e) => { set({ grace_min: Number(e.target.value.replace(/\D/g, '') || 0) }); }} />
-        <p className="text-sm text-ink-2">Everyone is checked out automatically at closing time.</p>
+        <p className="text-sm text-ink-2">
+          {closesNextDay(r)
+            ? 'Closes after midnight: the day runs until closing the next morning, and everyone is checked out then.'
+            : 'Everyone is checked out automatically at closing time.'}
+        </p>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink-2">Weekly off (paid)</span>
           <div className="flex flex-wrap gap-1.5">

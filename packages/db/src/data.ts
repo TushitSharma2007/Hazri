@@ -457,11 +457,12 @@ export async function deleteMoneyEntry(db: Db, kind: 'advance' | 'payout', id: s
 }
 
 /** Today's check-in for the signed-in employee (RLS returns only their own). */
+/** One person's check-in on a day: the shop's day (see shopDay), today by default. */
 export async function fetchMyToday(
   db: Db,
   employeeId: string,
+  day = todayIst(),
 ): Promise<{ inAt: string | null; outAt: string | null; late: boolean; status: string | null; halfDay: boolean }> {
-  const day = todayIst();
   const [checkin, status] = await Promise.all([
     db.from('checkins').select('in_at, out_at, late').eq('employee_id', employeeId).eq('day', day).maybeSingle(),
     db.from('day_status').select('status, half_day').eq('employee_id', employeeId).eq('day', day).maybeSingle(),

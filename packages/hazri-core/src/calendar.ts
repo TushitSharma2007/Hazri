@@ -1,7 +1,7 @@
 // Turns the rows the server stored into one record per day of a month, for the register,
 // "My month" and pay. Weekly offs and holidays come from the calendar (effective-dated rules).
 import type { DayRecord, DayStatus } from './pay.ts';
-import { monthDates, weekday } from './time.ts';
+import { addDays, istDate, istMinutes, monthDates, parseHm, weekday } from './time.ts';
 
 export interface RulesRow {
   effective_from: string;
@@ -53,4 +53,25 @@ export function monthCalendar(input: {
       beforeJoin: date < input.joinDate,
     };
   });
+}
+
+export interface HoursRow extends RulesRow {
+  opens: string;
+  closes: string;
+}
+
+/** True when a shop closes the morning after it opens (closing time before opening time). */
+export const closesNextDay = (r: Pick<HoursRow, 'opens' | 'closes'>): boolean =>
+  r.closes.slice(0, 5) < r.opens.slice(0, 5);
+
+/**
+ * The shop's day at an instant: the date it opened, so after midnight a shop that closes the next
+ * morning is still on yesterday until it closes. The same rule as the server's shop_today.
+ */
+export function shopDay(rules: readonly HoursRow[], instant: Date): string {
+  const today = istDate(instant);
+  const yesterday = addDays(today, -1);
+  const r = rulesOn(rules, yesterday);
+  if (r && closesNextDay(r) && istMinutes(instant) < parseHm(r.closes)) return yesterday;
+  return today;
 }
