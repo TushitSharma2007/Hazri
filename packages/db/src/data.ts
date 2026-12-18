@@ -169,6 +169,7 @@ export interface LiveRow {
   outAt: string | null;
   late: boolean;
   halfDay: boolean;
+  shopId: string;
 }
 
 export async function liveStatus(db: Db, orgId: string): Promise<LiveRow[]> {
@@ -181,6 +182,7 @@ export async function liveStatus(db: Db, orgId: string): Promise<LiveRow[]> {
     outAt: r.out_at,
     late: r.late,
     halfDay: r.half_day,
+    shopId: r.shop_id,
   }));
 }
 

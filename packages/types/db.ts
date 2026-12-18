@@ -460,7 +460,7 @@ isOneToOne: false
                            },
 "live_status":
 { Args: { "p_org": string }; Returns: {
-              "employee_id": string,"half_day": boolean,"in_at": string,"late": boolean,"name": string,"out_at": string,"status": string
+              "employee_id": string,"half_day": boolean,"in_at": string,"late": boolean,"name": string,"out_at": string,"shop_id": string,"status": string
             }[]
                            },
 "mark_day":

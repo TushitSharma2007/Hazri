@@ -35,10 +35,12 @@ function Staff() {
   const me = useMe().data;
   const orgId = me?.orgId ?? '';
   const staff = useQuery({ queryKey: ['staff', orgId], queryFn: () => listStaff(db, orgId), enabled: !!orgId });
+  // Only the shop picked at the top; someone moved to another shop shows there.
+  const here = staff.data?.filter((s) => s.shopId === me?.shopId);
   const [openId, setOpenId] = useState<string>();
-  const open = staff.data?.find((s) => s.id === openId);
+  const open = here?.find((s) => s.id === openId);
   const [showOld, setShowOld] = useState(false);
-  const old = staff.data?.filter((s) => !s.isActive) ?? [];
+  const old = here?.filter((s) => !s.isActive) ?? [];
 
   return (
     <div className="flex flex-col gap-3">
@@ -47,11 +49,11 @@ function Staff() {
           <Icon icon={UserPlus} size={20} /> Quick add staff
         </Link>
       </Button>
-      {!staff.data ? (
+      {!here ? (
         <p className="p-4 text-ink-2">Loading…</p>
       ) : (
         <>
-          <StaffList rows={staff.data.filter((s) => s.isActive)} onOpen={setOpenId} />
+          <StaffList rows={here.filter((s) => s.isActive)} onOpen={setOpenId} />
           {old.length > 0 ? (
             <>
               <button

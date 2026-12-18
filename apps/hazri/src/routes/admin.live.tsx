@@ -48,7 +48,9 @@ function Live() {
   }, [orgId, queryClient]);
 
   if (!live.data) return <p className="p-4 text-ink-2">Loading…</p>;
-  const rows = [...live.data].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.name.localeCompare(b.name));
+  // Only the shop picked at the top.
+  const here = live.data.filter((r) => r.shopId === me?.shopId);
+  const rows = [...here].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.name.localeCompare(b.name));
   const inNow = rows.filter((r) => r.inAt && !r.outAt && (r.status === 'in' || r.status === 'late' || r.status === 'half_day')).length;
   const expected = rows.filter((r) => r.status !== 'off' && r.status !== 'leave').length;
 
