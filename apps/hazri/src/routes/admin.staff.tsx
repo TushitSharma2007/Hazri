@@ -7,6 +7,7 @@ import {
   setEmployeeActive,
   todayIst,
   updateEmployee,
+  setEmployeeShift,
   setEmployeeShop,
   type JoinCode,
   type StaffMember,
@@ -167,6 +168,9 @@ function StaffSheet({ member, business, shops, onClose }: { member: StaffMember;
   const [salary, setSalary] = useState(String(member.monthlyPaise / 100));
   const [joinDate, setJoinDate] = useState(member.joinDate);
   const [salaryFrom, setSalaryFrom] = useState(`${todayIst().slice(0, 7)}-01`);
+  const [shiftStart, setShiftStart] = useState(member.shiftStart ?? '');
+  const [shiftEnd, setShiftEnd] = useState(member.shiftEnd ?? '');
+  const shiftChanged = shiftStart !== (member.shiftStart ?? '') || shiftEnd !== (member.shiftEnd ?? '');
   const [code, setCode] = useState<JoinCode>();
   const [busy, setBusy] = useState(false);
 
@@ -238,6 +242,33 @@ function StaffSheet({ member, business, shops, onClose }: { member: StaffMember;
             <Button type="submit" variant="primary" size="lg" busy={busy}>
               Save changes
             </Button>
+          </form>
+          <form
+            className="flex flex-col gap-3 border-t border-line pt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(
+                () => setEmployeeShift(db, member.id, shiftStart || null, shiftStart ? shiftEnd || null : null),
+                shiftStart ? 'Shift saved. Late is counted from its start.' : 'Shift removed. Late is counted from the shop opening.',
+              );
+            }}
+          >
+            <div>
+              <p className="text-sm font-medium">Shift</p>
+              <p className="text-sm text-ink-2">
+                Late is counted from the shift start (plus the grace minutes). Leave it empty to use the shop&rsquo;s opening time.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Input label="Starts" type="time" value={shiftStart} onChange={(e) => { setShiftStart(e.target.value); }} />
+              <Input label="Ends (optional)" type="time" value={shiftEnd} disabled={!shiftStart}
+                onChange={(e) => { setShiftEnd(e.target.value); }} />
+            </div>
+            {shiftChanged ? (
+              <Button type="submit" variant="secondary" size="lg" busy={busy}>
+                {shiftStart ? 'Save shift' : 'Remove shift'}
+              </Button>
+            ) : null}
           </form>
           {shops.length > 1 ? (
             <label className="flex flex-col gap-1 border-t border-line pt-4">

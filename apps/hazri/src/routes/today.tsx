@@ -92,7 +92,7 @@ function TodayBody() {
   const holiday = holidays.data?.find((h) => h.day === day);
   const offToday = holiday ? holiday.name : rule.weekly_off.includes(weekday(day)) ? 'Weekly off' : undefined;
   const lateAfter = (() => {
-    const [h = 0, m = 0] = rule.opens.split(':').map(Number);
+    const [h = 0, m = 0] = (me.shiftStart ?? rule.opens).split(':').map(Number);
     const t = h * 60 + m + rule.grace_min;
     return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   })();
@@ -167,7 +167,8 @@ function TodayBody() {
           {greeting()}, <span className="font-semibold">{me.name}</span>
         </p>
         <p className="num text-sm text-ink-2">
-          Shop {hmLabel(rule.opens)} – {hmLabel(rule.closes)} · late after {hmLabel(lateAfter)}
+          Shop {hmLabel(rule.opens)} – {hmLabel(rule.closes)}
+          {me.shiftStart ? ` · your shift ${hmLabel(me.shiftStart)}` : ''} · late after {hmLabel(lateAfter)}
         </p>
       </div>
 

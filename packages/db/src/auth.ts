@@ -26,6 +26,8 @@ export interface Me {
   shops: { id: string; name: string }[];
   employeeId?: string;
   joinDate?: string;
+  /** Staff: when their shift starts (HH:MM), if they have one; late is measured from it. */
+  shiftStart?: string;
   /** Owners and admins only. */
   subscription?: Subscription;
 }
@@ -114,7 +116,7 @@ export async function getMe(db: Db): Promise<Me | null> {
   const [{ data: shops }, { data: profile }, { data: employees }] = await Promise.all([
     db.from('shops').select('id, name').eq('org_id', m.org_id).order('created_at').limit(50),
     db.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-    db.from('employees').select('id, name, join_date, shop_id').eq('user_id', user.id).limit(1),
+    db.from('employees').select('id, name, join_date, shop_id, shift_start').eq('user_id', user.id).limit(1),
   ]);
   const employee = employees?.[0];
   // Staff: their own shop. Owners and admins: the shop they picked on this phone.
@@ -141,6 +143,7 @@ export async function getMe(db: Db): Promise<Me | null> {
     shopName: shop.name,
     shops: shops ?? [],
     ...(employee ? { employeeId: employee.id, joinDate: employee.join_date } : {}),
+    ...(employee?.shift_start ? { shiftStart: employee.shift_start.slice(0, 5) } : {}),
     ...(subscription ? { subscription } : {}),
   };
 }

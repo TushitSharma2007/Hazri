@@ -28,6 +28,9 @@ export interface StaffMember {
   id: string;
   name: string;
   shopId: string;
+  /** HH:MM, or null: measured from the shop's opening time. */
+  shiftStart: string | null;
+  shiftEnd: string | null;
   phone: string | null;
   joinDate: string;
   leaveDate: string | null;
@@ -42,7 +45,7 @@ export async function listStaff(db: Db, orgId: string): Promise<StaffMember[]> {
     await db
       .from('employees')
       .select(
-        'id, name, phone, join_date, leave_date, is_active, user_id, shop_id, employee_salaries(monthly_paise, effective_from), devices(status, label, last_seen_at, created_at)',
+        'id, name, phone, join_date, leave_date, is_active, user_id, shop_id, shift_start, shift_end, employee_salaries(monthly_paise, effective_from), devices(status, label, last_seen_at, created_at)',
       )
       .eq('org_id', orgId)
       .order('is_active', { ascending: false })
@@ -57,6 +60,8 @@ export async function listStaff(db: Db, orgId: string): Promise<StaffMember[]> {
       id: e.id,
       name: e.name,
       shopId: e.shop_id,
+      shiftStart: e.shift_start?.slice(0, 5) ?? null,
+      shiftEnd: e.shift_end?.slice(0, 5) ?? null,
       phone: e.phone,
       joinDate: e.join_date,
       leaveDate: e.leave_date,
@@ -482,6 +487,22 @@ export async function addShop(db: Db, orgId: string, name: string, copyFrom: str
 
 export async function renameShop(db: Db, shopId: string, name: string): Promise<void> {
   check(await db.rpc('rename_shop', { p_shop: shopId, p_name: name }));
+}
+
+/** A person's shift; late is measured from its start. Null start: the shop's opening time. */
+export async function setEmployeeShift(
+  db: Db,
+  employeeId: string,
+  start: string | null,
+  end: string | null,
+): Promise<void> {
+  check(
+    await db.rpc('set_employee_shift', {
+      p_employee: employeeId,
+      p_start: start ?? (null as unknown as string),
+      ...(end ? { p_end: end } : {}),
+    }),
+  );
 }
 
 export async function setEmployeeShop(db: Db, employeeId: string, shopId: string): Promise<void> {

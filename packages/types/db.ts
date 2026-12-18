@@ -159,14 +159,14 @@ isOneToOne: false
                   ]
                 },"employees": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"join_date": string,"leave_date": string | null,"name": string,"org_id": string,"phone": string | null,"shop_id": string,"user_id": string | null
+                    "created_at": string,"id": string,"is_active": boolean,"join_date": string,"leave_date": string | null,"name": string,"org_id": string,"phone": string | null,"shift_end": string | null,"shift_start": string | null,"shop_id": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"join_date": string,"leave_date"?: string | null,"name": string,"org_id": string,"phone"?: string | null,"shop_id": string,"user_id"?: string | null
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"join_date": string,"leave_date"?: string | null,"name": string,"org_id": string,"phone"?: string | null,"shift_end"?: string | null,"shift_start"?: string | null,"shop_id": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"join_date"?: string,"leave_date"?: string | null,"name"?: string,"org_id"?: string,"phone"?: string | null,"shop_id"?: string,"user_id"?: string | null
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"join_date"?: string,"leave_date"?: string | null,"name"?: string,"org_id"?: string,"phone"?: string | null,"shift_end"?: string | null,"shift_start"?: string | null,"shop_id"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -501,6 +501,9 @@ isOneToOne: false
                            },
 "set_employee_active":
 { Args: { "p_active": boolean,"p_employee": string }; Returns: undefined
+                           },
+"set_employee_shift":
+{ Args: { "p_employee": string,"p_end"?: string,"p_start": string }; Returns: undefined
                            },
 "set_employee_shop":
 { Args: { "p_employee": string,"p_shop": string }; Returns: undefined
